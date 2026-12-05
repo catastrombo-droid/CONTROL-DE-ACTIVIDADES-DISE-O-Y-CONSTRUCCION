@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Diseño y Construcción FTTH | Netuno</title>
+  <!-- SheetJS para exportación real a .xlsx -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF + AutoTable para exportación limpia a .PDF -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --navy: #0A2540;
+      --navy-dark: #061829;
+      --blue: #0066CC;
+      --blue-hover: #0052A3;
+      --accent: #00A3E0;
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --text: #1F2937;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --success-bg: #ECFDF5;
+      --success-text: #065F46;
+      --danger-bg: #FEF2F2;
+      --danger-text: #991B1B;
+      --warning-bg: #FFFBEB;
+      --warning-text: #92400E;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Encabezado compacto */
+    .topbar {
+      background: linear-gradient(90deg, var(--navy-dark) 0%, var(--navy) 60%, var(--blue) 100%);
+      color: #FFFFFF;
+      padding: 12px 18px;
+      border-bottom: 3px solid var(--accent);
+      box-shadow: 0 2px 8px rgba(10, 37, 64, 0.16);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo-box {
+      background: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-logo-img {
+      height: 26px;
+      max-width: 110px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: #D6E4F0;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .area-badge {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 163, 224, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 18px auto 34px;
+      padding: 0 14px;
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      font-size: 13.5px;
+      display: none;
+      word-break: break-word;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .alert-error {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid #FCA5A5;
+    }
+
+    .alert-info {
+      background: var(--warning-bg);
+      color: var(--warning-text);
+      border: 1px solid #FCD34D;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--bg);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-tag {
+      font-size: 11px;
+      background: #EBF3FC;
+      color: var(--blue);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* Filtros */
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 1024px) {
+      .filters-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .filters-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    select,
+    input[type="date"],
+    input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #FFFFFF;
+    }
+
+    select:focus,
+    input:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.14);
+    }
+
+    .filter-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .kpi-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--blue);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .kpi-card.navy-border {
+      border-left-color: var(--navy);
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Pestañas de los 3 Reportes Críticos */
+    .report-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      background: #EBF4FF;
+    }
+
+    .tab-btn.active {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+
+    .report-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .report-context-info {
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .report-context-info strong {
+      color: var(--navy);
+    }
+
+    .export-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background-color 0.15s, opacity 0.15s;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue-hover);
+    }
+
+    .btn-navy {
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .btn-navy:hover:not(:disabled) {
+      background: var(--navy-dark);
+    }
+
+    .btn-excel {
+      background: #15803D;
+      color: #FFFFFF;
+    }
+
+    .btn-excel:hover:not(:disabled) {
+      background: #166534;
+    }
+
+    .btn-pdf {
+      background: #B91C1C;
+      color: #FFFFFF;
+    }
+
+    .btn-pdf:hover:not(:disabled) {
+      background: #991B1B;
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--navy);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--bg);
+    }
+
+    /* Sub-filtro de modo en Reporte 3 (Materiales) */
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+
+    .mode-btn {
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--blue);
+      color: #FFFFFF;
+    }
+
+    /* Tablas */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 12.5px;
+    }
+
+    table.data-table th {
+      background: var(--navy);
+      color: #FFFFFF;
+      text-align: left;
+      padding: 9px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #E5E7EB;
+      color: var(--text);
+    }
+
+    table.data-table tr:nth-child(even) td {
+      background: #F8FAFC;
+    }
+
+    table.data-table tr.total-row td {
+      background: #EBF4FF;
+      font-weight: 700;
+      color: var(--navy);
+      border-top: 2px solid var(--navy);
+      font-size: 13px;
+    }
+
+    .text-right {
+      text-align: right !important;
+    }
+
+    .text-center {
+      text-align: center !important;
+    }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    /* Resumen rápido por Tipo de Trabajo (001 - 006) */
+    .tipo-chips {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .tipo-chips {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .tipo-chips {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .tipo-chip {
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      padding: 9px 12px;
+      background: #FFFFFF;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tipo-chip:hover {
+      border-color: var(--blue);
+      background: #F0F7FF;
+    }
+
+    .tipo-chip.selected {
+      border-color: var(--navy);
+      background: #EBF4FF;
+      box-shadow: inset 3px 0 0 var(--navy);
+    }
+
+    .tipo-chip-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .tipo-chip-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--blue);
+      white-space: nowrap;
+    }
+
+    .dev-footer {
+      max-width: 1240px;
+      margin: 26px auto 28px;
+      padding: 12px 16px 0;
+      border-top: 1px solid #E2E8F0;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 8px 12px;
+        border-bottom-width: 2px;
+      }
+      .brand-logo-img {
+        height: 22px;
+        max-width: 82px;
+      }
+      .brand-title {
+        font-size: 14px;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .export-group .btn,
+      .filter-actions .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo-box">
+          <img
+            src="https://lh3.googleusercontent.com/d/1nEvgw6_dBi9CGGQNm5lX_TdUiSmATilc"
+            alt="Netuno"
+            class="brand-logo-img"
+            onerror="this.parentElement.innerHTML='<span style='color:#0A2540;font-weight:700;font-size:12px;'>NETUNO</span>';"
+          />
+        </div>
+        <div>
+          <h1 class="brand-title">Dashboard de Control y Liquidación FTTH</h1>
+          <p class="brand-sub">Gerencia de Diseño y Construcción · Facturación por Contratista, Tipos de Trabajo y Materiales</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="area-badge">Diseño y Construcción</span>
+        <span id="statusPill" class="status-pill">Conectando...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="globalAlert" class="alert" role="alert"></div>
+
+    <!-- Panel de Filtros Globales -->
+    <section class="card">
+      <div class="section-header">
+        <h2 class="section-title">Filtros de Consulta y Liquidación <span class="section-tag">Período / Contratista / Red</span></h2>
+        <span id="lastUpdateText" style="font-size: 11.5px; color: var(--muted);">Sin consultar aún</span>
+      </div>
+
+      <div class="filters-grid">
+        <div class="field">
+          <label for="filtroContratista">Contratista</label>
+          <select id="filtroContratista">
+            <option value="">Todas las contratistas</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filtroDesde">Fecha Desde</label>
+          <input type="date" id="filtroDesde" />
+        </div>
+
+        <div class="field">
+          <label for="filtroHasta">Fecha Hasta</label>
+          <input type="date" id="filtroHasta" />
+        </div>
+
+        <div class="field">
+          <label for="filtroTipoTrabajo">Tipo de Trabajo (001 - 006)</label>
+          <select id="filtroTipoTrabajo">
+            <option value="">Todos los tipos de trabajo</option>
+            <option value="TRONCALES (001)">TRONCALES (001)</option>
+            <option value="ACTIVACION DE HP (002)">ACTIVACION DE HP (002)</option>
+            <option value="ADECUACIONES (003)">ADECUACIONES (003)</option>
+            <option value="MANTENIMIENTO DE ODN (004)">MANTENIMIENTO DE ODN (004)</option>
+            <option value="OST (005)">OST (005)</option>
+            <option value="ACOMETIDA DE USUARIO (006)">ACOMETIDA DE USUARIO (006)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filtroNodo">Nodo FTTH (Opcional)</label>
+          <select id="filtroNodo">
+            <option value="">Todos los nodos</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" id="btnLimpiarFiltros" class="btn btn-outline">Restablecer Filtros</button>
+        <button type="button" id="btnConsultar" class="btn btn-primary">Actualizar Datos</button>
+      </div>
+    </section>
+
+    <!-- Tarjetas KPI -->
+    <section class="kpi-grid">
+      <div class="kpi-card navy-border">
+        <div class="kpi-label">Total Baremo Filtrado (USD)</div>
+        <div id="kpiMontoTotal" class="kpi-value">$0.00</div>
+        <div id="kpiMontoSub" class="kpi-sub">Labores ejecutadas en período</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Reportes / Comprobantes</div>
+        <div id="kpiNumReportes" class="kpi-value">0</div>
+        <div id="kpiNumReportesSub" class="kpi-sub">Registros en cabecera</div>
+      </div>
+
+      <div class="kpi-card navy-border">
+        <div class="kpi-label">Renglones de Labores</div>
+        <div id="kpiNumActividades" class="kpi-value">0</div>
+        <div id="kpiNumActividadesSub" class="kpi-sub">Actividades del tabulador</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Registros de Materiales</div>
+        <div id="kpiNumMateriales" class="kpi-value">0</div>
+        <div id="kpiNumMaterialesSub" class="kpi-sub">Consumos reportados en campo</div>
+      </div>
+    </section>
+
+    <!-- Módulo de los 3 Reportes Críticos -->
+    <section class="card">
+      <div class="section-header">
+        <h2 class="section-title">Reportes Críticos de Liquidación y Control <span class="section-tag">.PDF &amp; .XLSX</span></h2>
+      </div>
+
+      <div class="report-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="rep1" role="tab">
+          1. Factura Total por Contratista
+        </button>
+        <button type="button" class="tab-btn" data-tab="rep2" role="tab">
+          2. Factura por Tipo de Trabajo (001 - 006)
+        </button>
+        <button type="button" class="tab-btn" data-tab="rep3" role="tab">
+          3. Materiales Utilizados por Período
+        </button>
+      </div>
+
+      <!-- Barra contextual y botones de exportación -->
+      <div class="report-toolbar">
+        <div id="reportContextInfo" class="report-context-info">
+          Seleccione contratista y rango de fechas para liquidar.
+        </div>
+
+        <div id="materialesModeWrap" style="display: none; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span style="font-size: 12px; font-weight: 600; color: var(--navy);">Vista:</span>
+          <div class="mode-switch">
+            <button type="button" class="mode-btn active" data-mode="consolidado">Consolidado</button>
+            <button type="button" class="mode-btn" data-mode="detalle">Trazabilidad por Reporte</button>
+          </div>
+        </div>
+
+        <div class="export-group">
+          <button type="button" id="btnExportXlsx" class="btn btn-excel">Exportar .XLSX</button>
+          <button type="button" id="btnExportPdf" class="btn btn-pdf">Exportar .PDF</button>
+        </div>
+      </div>
+
+      <!-- Selector rápido de tipos de trabajo (visible en Reporte 2) -->
+      <div id="tipoTrabajoQuickBar" style="display: none;">
+        <div class="tipo-chips" id="tipoChipsContainer"></div>
+      </div>
+
+      <!-- Tabla dinámica del reporte activo -->
+      <div id="reportTableContainer" class="table-wrap">
+        <div class="empty-state">Cargando información de reportes...</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="dev-footer">
+    Netuno · Gerencia de Diseño y Construcción · Desarrollado por: Ing. Carlos Bravo
+  </footer>
+
+  <script>
+    // Misma URL del Web App de Google Apps Script
+    const API_URL = "https://script.google.com/macros/s/AKfycbzCjh8XzcEeSbPNxott88IuHNT1vQO6iH3cKt8ruUxmZVagp4QhD81w-e6OURk9MIIGyw/exec";
+
+    const TIPOS_TRABAJO_ORDEN = [
+      "TRONCALES (001)",
+      "ACTIVACION DE HP (002)",
+      "ADECUACIONES (003)",
+      "MANTENIMIENTO DE ODN (004)",
+      "OST (005)",
+      "ACOMETIDA DE USUARIO (006)"
+    ];
+
+    const state = {
+      contratistas: [],
+      nodos: [],
+      materialesCatalogo: [],
+      reportes: [],        // Lista enriquecida con actividades y materiales
+      activeTab: "rep1",   // "rep1" | "rep2" | "rep3"
+      matMode: "consolidado", // "consolidado" | "detalle"
+      loading: false
+    };
+
+    const els = {
+      statusPill: document.getElementById("statusPill"),
+      lastUpdateText: document.getElementById("lastUpdateText"),
+      alertBox: document.getElementById("globalAlert"),
+      filtroContratista: document.getElementById("filtroContratista"),
+      filtroDesde: document.getElementById("filtroDesde"),
+      filtroHasta: document.getElementById("filtroHasta"),
+      filtroTipoTrabajo: document.getElementById("filtroTipoTrabajo"),
+      filtroNodo: document.getElementById("filtroNodo"),
+      btnLimpiarFiltros: document.getElementById("btnLimpiarFiltros"),
+      btnConsultar: document.getElementById("btnConsultar"),
+      kpiMontoTotal: document.getElementById("kpiMontoTotal"),
+      kpiMontoSub: document.getElementById("kpiMontoSub"),
+      kpiNumReportes: document.getElementById("kpiNumReportes"),
+      kpiNumReportesSub: document.getElementById("kpiNumReportesSub"),
+      kpiNumActividades: document.getElementById("kpiNumActividades"),
+      kpiNumActividadesSub: document.getElementById("kpiNumActividadesSub"),
+      kpiNumMateriales: document.getElementById("kpiNumMateriales"),
+      kpiNumMaterialesSub: document.getElementById("kpiNumMaterialesSub"),
+      reportContextInfo: document.getElementById("reportContextInfo"),
+      materialesModeWrap: document.getElementById("materialesModeWrap"),
+      tipoTrabajoQuickBar: document.getElementById("tipoTrabajoQuickBar"),
+      tipoChipsContainer: document.getElementById("tipoChipsContainer"),
+      reportTableContainer: document.getElementById("reportTableContainer"),
+      btnExportXlsx: document.getElementById("btnExportXlsx"),
+      btnExportPdf: document.getElementById("btnExportPdf")
+    };
+
+    function normalizarTexto(txt) {
+      return String(txt || "")
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .toLowerCase()
+        .trim();
+    }
+
+    function obtenerCampoFlexible(obj, candidatos) {
+      if (!obj || typeof obj !== "object") return "";
+      for (const c of candidatos) {
+        if (obj[c] !== undefined && obj[c] !== null && String(obj[c]).trim() !== "") {
+          return String(obj[c]).trim();
+        }
+      }
+      const keys = Object.keys(obj);
+      for (const cand of candidatos) {
+        const candNorm = normalizarTexto(cand).replace(/[^a-z0-9]/g, "");
+        const match = keys.find(k => normalizarTexto(k).replace(/[^a-z0-9]/g, "") === candNorm);
+        if (match && obj[match] !== undefined && obj[match] !== null && String(obj[match]).trim() !== "") {
+          return String(obj[match]).trim();
+        }
+      }
+      return "";
+    }
+
+    function limpiarNumero(val) {
+      if (typeof val === "number") return isNaN(val) ? 0 : val;
+      if (val === null || val === undefined) return 0;
+      let s = String(val).trim().replace(/[^0-9,.-]/g, "");
+      if (!s) return 0;
+      if (s.includes(",") && s.includes(".")) s = s.replace(/,/g, "");
+      else if (s.includes(",")) s = s.replace(",", ".");
+      const n = Number(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function fmtMoney(n) {
+      const val = limpiarNumero(n);
+      return "$" + val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtQty(n) {
+      const val = limpiarNumero(n);
+      return Number.isInteger(val) ? String(val) : val.toLocaleString("en-US", { maximumFractionDigits: 3 });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function mostrarAlerta(tipo, msg) {
+      els.alertBox.className = `alert show alert-${tipo === "error" ? "error" : "info"}`;
+      els.alertBox.textContent = msg;
+    }
+
+    function ocultarAlerta() {
+      els.alertBox.className = "alert";
+      els.alertBox.textContent = "";
+    }
+
+    // Establecer rango por defecto: mes actual en curso
+    function inicializarFechasPorDefecto() {
+      const hoy = new Date();
+      const yyyy = hoy.getFullYear();
+      const mm = String(hoy.getMonth() + 1).padStart(2, "0");
+      const dd = String(hoy.getDate()).padStart(2, "0");
+      els.filtroDesde.value = `${yyyy}-${mm}-01`;
+      els.filtroHasta.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    async function init() {
+      inicializarFechasPorDefecto();
+
+      // Eventos de pestañas
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.activeTab = btn.getAttribute("data-tab");
+          renderizarVistaReporte();
+        });
+      });
+
+      // Eventos de modo en materiales
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.matMode = btn.getAttribute("data-mode");
+          renderizarVistaReporte();
+        });
+      });
+
+      // Filtros
+      els.btnConsultar.addEventListener("click", consultarDatos);
+      els.btnLimpiarFiltros.addEventListener("click", () => {
+        els.filtroContratista.value = "";
+        els.filtroTipoTrabajo.value = "";
+        els.filtroNodo.value = "";
+        inicializarFechasPorDefecto();
+        consultarDatos();
+      });
+
+      els.filtroContratista.addEventListener("change", () => renderizarVistaReporte());
+      els.filtroTipoTrabajo.addEventListener("change", () => renderizarVistaReporte());
+      els.filtroNodo.addEventListener("change", () => renderizarVistaReporte());
+
+      // Exportaciones
+      els.btnExportXlsx.addEventListener("click", exportarActualAExcel);
+      els.btnExportPdf.addEventListener("click", exportarActualAPDF);
+
+      await cargarCatalogosIniciales();
+      await consultarDatos();
+    }
+
+    async function cargarCatalogosIniciales() {
+      try {
+        const resp = await fetch(`${API_URL}?action=catalogos`);
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.error || "Error al cargar catálogos");
+
+        state.contratistas = json.data.contratistas || [];
+        state.nodos = json.data.nodos || [];
+        state.materialesCatalogo = json.data.materiales || [];
+
+        // Poblar select de contratistas
+        els.filtroContratista.innerHTML = '<option value="">Todas las contratistas</option>';
+        state.contratistas.forEach(c => {
+          const id = obtenerCampoFlexible(c, ["ID_Contratista", "ID", "Codigo"]) || c.ID_Contratista;
+          const raz = obtenerCampoFlexible(c, ["Razon_Social", "Nombre", "Contratista"]) || id;
+          const rif = obtenerCampoFlexible(c, ["RIF", "Rif"]);
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = rif ? `${raz} (${rif})` : raz;
+          els.filtroContratista.appendChild(opt);
+        });
+
+        // Poblar select de nodos
+        els.filtroNodo.innerHTML = '<option value="">Todos los nodos</option>';
+        state.nodos.forEach(n => {
+          const id = obtenerCampoFlexible(n, ["ID_Nodo", "Codigo_Nodo", "Nodo", "ID"]) || n.ID_Nodo;
+          const nom = obtenerCampoFlexible(n, ["Nombre_Nodo", "Nombre", "Descripcion"]);
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = nom ? `${id} - ${nom}` : id;
+          els.filtroNodo.appendChild(opt);
+        });
+
+        els.statusPill.textContent = "Conectado";
+      } catch (err) {
+        els.statusPill.textContent = "Error conexión";
+        mostrarAlerta("error", "No se pudieron cargar los catálogos: " + err.message);
+      }
+    }
+
+    // Normaliza la respuesta de reportes para soportar tanto la estructura actual de Code.gs como versiones ampliadas
+    function normalizarReporte(rep, mapContratistas, mapNodos, mapMateriales) {
+      const idRep = obtenerCampoFlexible(rep, ["ID_Reporte", "idReporte"]) || "";
+      const idCont = obtenerCampoFlexible(rep, ["ID_Contratista", "idContratista"]) || "";
+      const idNodo = obtenerCampoFlexible(rep, ["ID_Nodo", "idNodo"]) || "";
+      const tipoTrabajo = obtenerCampoFlexible(rep, ["Tipo_Trabajo", "tipoTrabajo"]) || "SIN ESPECIFICAR";
+      const fechaStr = obtenerCampoFlexible(rep, ["Fecha_Trabajo", "fechaTrabajo"]) || "";
+      const desc = obtenerCampoFlexible(rep, ["Descripcion_General", "Descripcion", "descripcionGeneral"]) || "";
+
+      const contObj = (rep.Contratista_Info && Object.keys(rep.Contratista_Info).length)
+        ? rep.Contratista_Info
+        : (mapContratistas[idCont] || { ID_Contratista: idCont, Razon_Social: idCont });
+
+      const nodoObj = (rep.Nodo_Info && Object.keys(rep.Nodo_Info).length)
+        ? rep.Nodo_Info
+        : (mapNodos[idNodo] || { ID_Nodo: idNodo });
+
+      const detalleRaw = Array.isArray(rep.Detalle) ? rep.Detalle : [];
+      const actividades = [];
+      const materiales = [];
+
+      detalleRaw.forEach(d => {
+        const tipoItem = normalizarTexto(obtenerCampoFlexible(d, ["Tipo_Item", "Tipo", "Categoria"]));
+        const cod = obtenerCampoFlexible(d, ["Codigo_Item", "Codigo", "Codigo_Actividad", "Codigo_Material"]);
+        const nombreDesc = obtenerCampoFlexible(d, ["Descripcion_Item", "Descripcion", "Nombre", "Actividad", "Material"]);
+        const cant = limpiarNumero(obtenerCampoFlexible(d, ["Cantidad", "Cant"]));
+        const costoUnit = limpiarNumero(obtenerCampoFlexible(d, ["Costo_Unitario_USD", "Costo_Unitario", "Tarifa", "Precio"]));
+        const subRaw = obtenerCampoFlexible(d, ["Subtotal_USD", "Subtotal"]);
+        const subtotal = subRaw !== "" ? limpiarNumero(subRaw) : Number((cant * costoUnit).toFixed(2));
+
+        // Si el backend marcó explícitamente "Material" o no tiene tarifa y coincide con catálogo de materiales
+        const esMaterial = tipoItem.includes("mat") || (tipoItem === "" && costoUnit === 0 && mapMateriales[cod]);
+
+        if (esMaterial) {
+          const catMat = mapMateriales[cod] || {};
+          const unidad = obtenerCampoFlexible(catMat, ["Unidad_Medida", "Unidad", "Und"]) || "Und";
+          const nombreFinal = nombreDesc || obtenerCampoFlexible(catMat, ["Nombre_Material", "Nombre", "Material"]) || cod;
+          materiales.push({
+            idReporte: idRep,
+            fechaTrabajo: fechaStr,
+            idContratista: idCont,
+            idNodo: idNodo,
+            tipoTrabajo: tipoTrabajo,
+            codigo: cod,
+            nombre: nombreFinal,
+            unidad: unidad,
+            cantidad: cant
+          });
+        } else {
+          actividades.push({
+            idReporte: idRep,
+            fechaTrabajo: fechaStr,
+            idContratista: idCont,
+            idNodo: idNodo,
+            tipoTrabajo: tipoTrabajo,
+            codigo: cod,
+            descripcion: nombreDesc || cod,
+            cantidad: cant,
+            costoUnitario: costoUnit,
+            subtotal: subtotal
+          });
+        }
+      });
+
+      const totalCalc = actividades.reduce((acc, a) => acc + a.subtotal, 0);
+      const totalBaremo = totalCalc > 0 ? Number(totalCalc.toFixed(2)) : limpiarNumero(rep.Total_Baremo_USD);
+
+      return {
+        idReporte: idRep,
+        fechaTrabajo: fechaStr,
+        idContratista: idCont,
+        idNodo: idNodo,
+        tipoTrabajo: tipoTrabajo,
+        descripcion: desc,
+        totalBaremo: totalBaremo,
+        urlPDF: obtenerCampoFlexible(rep, ["URL_PDF", "urlPDF"]),
+        contratistaInfo: contObj,
+        nodoInfo: nodoObj,
+        actividades: actividades,
+        materiales: materiales
+      };
+    }
+
+    async function consultarDatos() {
+      if (state.loading) return;
+      state.loading = true;
+      ocultarAlerta();
+      els.btnConsultar.disabled = true;
+      els.btnConsultar.textContent = "Consultando...";
+      els.statusPill.textContent = "Actualizando...";
+
+      const idCont = els.filtroContratista.value;
+      const desde = els.filtroDesde.value;
+      const hasta = els.filtroHasta.value;
+
+      const qs = new URLSearchParams({ action: "reportes" });
+      if (idCont) qs.set("contratista", idCont);
+      if (desde) qs.set("desde", desde);
+      if (hasta) qs.set("hasta", hasta);
+
+      try {
+        const resp = await fetch(`${API_URL}?${qs.toString()}`);
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.error || "Error al consultar reportes.");
+
+        const mapContratistas = {};
+        state.contratistas.forEach(c => {
+          const k = obtenerCampoFlexible(c, ["ID_Contratista", "ID", "Codigo"]) || c.ID_Contratista;
+          mapContratistas[k] = c;
+        });
+
+        const mapNodos = {};
+        state.nodos.forEach(n => {
+          const k = obtenerCampoFlexible(n, ["ID_Nodo", "Codigo_Nodo", "Nodo", "ID"]) || n.ID_Nodo;
+          mapNodos[k] = n;
+        });
+
+        const mapMateriales = {};
+        state.materialesCatalogo.forEach(m => {
+          const k = obtenerCampoFlexible(m, ["Codigo_Material", "Codigo", "ID_Material", "ID"]) || m.Codigo_Material;
+          mapMateriales[k] = m;
+        });
+
+        const listaRaw = (json.data && Array.isArray(json.data.reportes)) ? json.data.reportes : [];
+        state.reportes = listaRaw.map(r => normalizarReporte(r, mapContratistas, mapNodos, mapMateriales));
+
+        const ahora = new Date();
+        els.lastUpdateText.textContent = `Actualizado: ${ahora.toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit" })}`;
+        els.statusPill.textContent = "En línea";
+
+        renderizarVistaReporte();
+      } catch (err) {
+        els.statusPill.textContent = "Error";
+        mostrarAlerta("error", "No se pudieron obtener los reportes desde Google Sheets: " + err.message);
+        els.reportTableContainer.innerHTML = '<div class="empty-state">Error al cargar los datos. Verifique la conexión con Apps Script.</div>';
+      } finally {
+        state.loading = false;
+        els.btnConsultar.disabled = false;
+        els.btnConsultar.textContent = "Actualizar Datos";
+      }
+    }
+
+    // Aplica filtros locales adicionales (Nodo y Tipo de Trabajo según pestaña)
+    function obtenerReportesFiltradosLocales(ignorarTipoFiltro = false) {
+      const nodoSel = els.filtroNodo.value;
+      const tipoSel = ignorarTipoFiltro ? "" : els.filtroTipoTrabajo.value;
+
+      return state.reportes.filter(r => {
+        if (nodoSel && String(r.idNodo) !== String(nodoSel)) return false;
+        if (tipoSel && normalizarTexto(r.tipoTrabajo) !== normalizarTexto(tipoSel)) return false;
+        return true;
+      });
+    }
+
+    function obtenerContratistaSeleccionadaObj() {
+      const id = els.filtroContratista.value;
+      if (!id) return null;
+      const found = state.contratistas.find(c => {
+        const k = obtenerCampoFlexible(c, ["ID_Contratista", "ID", "Codigo"]) || c.ID_Contratista;
+        return String(k) === String(id);
+      });
+      if (found) return found;
+      const repConCont = state.reportes.find(r => String(r.idContratista) === String(id));
+      return repConCont ? repConCont.contratistaInfo : { ID_Contratista: id, Razon_Social: id };
+    }
+
+    function actualizarKPIs(reps) {
+      let totalBaremo = 0;
+      let totalActFilas = 0;
+      let totalMatFilas = 0;
+
+      reps.forEach(r => {
+        const tipoFiltroActivo = (state.activeTab === "rep2" && els.filtroTipoTrabajo.value);
+        if (tipoFiltroActivo) {
+          const actsTipo = r.actividades.filter(a => normalizarTexto(a.tipoTrabajo || r.tipoTrabajo) === normalizarTexto(els.filtroTipoTrabajo.value));
+          totalBaremo += actsTipo.reduce((s, a) => s + a.subtotal, 0);
+          totalActFilas += actsTipo.length;
+        } else {
+          totalBaremo += r.totalBaremo;
+          totalActFilas += r.actividades.length;
+        }
+        totalMatFilas += r.materiales.length;
+      });
+
+      els.kpiMontoTotal.textContent = fmtMoney(totalBaremo);
+      els.kpiNumReportes.textContent = String(reps.length);
+      els.kpiNumActividades.textContent = String(totalActFilas);
+      els.kpiNumMateriales.textContent = String(totalMatFilas);
+    }
+
+    function renderizarVistaReporte() {
+      const esRep2 = state.activeTab === "rep2";
+      const esRep3 = state.activeTab === "rep3";
+
+      els.tipoTrabajoQuickBar.style.display = esRep2 ? "block" : "none";
+      els.materialesModeWrap.style.display = esRep3 ? "flex" : "none";
+
+      if (state.activeTab === "rep1") {
+        renderReporte1FacturaTotal();
+      } else if (state.activeTab === "rep2") {
+        renderReporte2PorTipoTrabajo();
+      } else {
+        renderReporte3Materiales();
+      }
+    }
+
+    // =========================================================================
+    // REPORTE 1: FACTURA INDIVIDUAL POR CONTRATISTA (TODAS LAS LABORES)
+    // =========================================================================
+    function construirFilasReporte1(reps) {
+      const filas = [];
+      reps.forEach(rep => {
+        const acts = rep.actividades || [];
+        if (acts.length === 0 && rep.totalBaremo > 0) {
+          filas.push({
+            fecha: rep.fechaTrabajo,
+            idReporte: rep.idReporte,
+            idNodo: rep.idNodo,
+            tipoTrabajo: rep.tipoTrabajo,
+            codigo: "-",
+            actividad: rep.descripcion || "Trabajo reportado",
+            cantidad: 1,
+            tarifa: rep.totalBaremo,
+            subtotal: rep.totalBaremo
+          });
+        } else {
+          acts.forEach(a => {
+            filas.push({
+              fecha: a.fechaTrabajo || rep.fechaTrabajo,
+              idReporte: rep.idReporte,
+              idNodo: a.idNodo || rep.idNodo,
+              tipoTrabajo: a.tipoTrabajo || rep.tipoTrabajo,
+              codigo: a.codigo,
+              actividad: a.descripcion,
+              cantidad: a.cantidad,
+              tarifa: a.costoUnitario,
+              subtotal: a.subtotal
+            });
+          });
+        }
+      });
+      return filas;
+    }
+
+    function renderReporte1FacturaTotal() {
+      const reps = obtenerReportesFiltradosLocales(false);
+      actualizarKPIs(reps);
+
+      const cont = obtenerContratistaSeleccionadaObj();
+      const nombreCont = cont
+        ? `${obtenerCampoFlexible(cont, ["Razon_Social", "Nombre"]) || cont.ID_Contratista} (${obtenerCampoFlexible(cont, ["RIF"]) || cont.ID_Contratista})`
+        : "Todas las Contratistas (seleccione una para factura individual)";
+
+      const rangoTxt = `${els.filtroDesde.value || "Inicio"} al ${els.filtroHasta.value || "Hoy"}`;
+      els.reportContextInfo.innerHTML = `<strong>Factura Total por Contratista:</strong> ${escapeHtml(nombreCont)} · <strong>Período:</strong> ${escapeHtml(rangoTxt)}`;
+
+      const filas = construirFilasReporte1(reps);
+      if (filas.length === 0) {
+        els.reportTableContainer.innerHTML = '<div class="empty-state">No hay labores reportadas para los filtros y período seleccionados.</div>';
+        return;
+      }
+
+      const totalGeneral = filas.reduce((s, f) => s + f.subtotal, 0);
+
+      const bodyHtml = filas.map(f => `
+        <tr>
+          <td>${escapeHtml(f.fecha)}</td>
+          <td><strong>${escapeHtml(f.idReporte)}</strong></td>
+          <td>${escapeHtml(f.idNodo)}</td>
+          <td>${escapeHtml(f.tipoTrabajo)}</td>
+          <td>${escapeHtml(f.codigo)}</td>
+          <td>${escapeHtml(f.actividad)}</td>
+          <td class="text-center">${fmtQty(f.cantidad)}</td>
+          <td class="text-right">${fmtMoney(f.tarifa)}</td>
+          <td class="text-right">${fmtMoney(f.subtotal)}</td>
+        </tr>
+      `).join("");
+
+      els.reportTableContainer.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>N° Reporte</th>
+              <th>Nodo FTTH</th>
+              <th>Tipo de Trabajo</th>
+              <th>Código</th>
+              <th>Labor / Actividad</th>
+              <th class="text-center">Cantidad</th>
+              <th class="text-right">Tarifa USD</th>
+              <th class="text-right">Subtotal USD</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyHtml}
+            <tr class="total-row">
+              <td colspan="8" class="text-right">TOTAL FACTURA BAREMO (USD):</td>
+              <td class="text-right">${fmtMoney(totalGeneral)}</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    // =========================================================================
+    // REPORTE 2: FACTURA INDIVIDUAL POR CONTRATISTA Y TIPO DE TRABAJO (001-006)
+    // =========================================================================
+    function construirFilasReporte2(reps, tipoEspecifico) {
+      const filas = [];
+      reps.forEach(rep => {
+        const tipoRep = rep.tipoTrabajo || "SIN ESPECIFICAR";
+        if (tipoEspecifico && normalizarTexto(tipoRep) !== normalizarTexto(tipoEspecifico)) {
+          return;
+        }
+
+        const acts = (rep.actividades || []).filter(a => {
+          const tAct = a.tipoTrabajo || tipoRep;
+          return !tipoEspecifico || normalizarTexto(tAct) === normalizarTexto(tipoEspecifico);
+        });
+
+        acts.forEach(a => {
+          filas.push({
+            fecha: a.fechaTrabajo || rep.fechaTrabajo,
+            idReporte: rep.idReporte,
+            idNodo: a.idNodo || rep.idNodo,
+            tipoTrabajo: a.tipoTrabajo || tipoRep,
+            codigo: a.codigo,
+            actividad: a.descripcion,
+            cantidad: a.cantidad,
+            tarifa: a.costoUnitario,
+            subtotal: a.subtotal
+          });
+        });
+      });
+      return filas;
+    }
+
+    function renderReporte2PorTipoTrabajo() {
+      // Base sin filtrar por tipo para calcular totales de cada chip 001 - 006
+      const repsBase = obtenerReportesFiltradosLocales(true);
+      const tipoActual = els.filtroTipoTrabajo.value;
+
+      // Pintar chips resumen de los 6 tipos de trabajo
+      els.tipoChipsContainer.innerHTML = TIPOS_TRABAJO_ORDEN.map(tipoNombre => {
+        const filasTipo = construirFilasReporte2(repsBase, tipoNombre);
+        const sumaTipo = filasTipo.reduce((s, f) => s + f.subtotal, 0);
+        const isSel = normalizarTexto(tipoActual) === normalizarTexto(tipoNombre);
+        return `
+          <div class="tipo-chip ${isSel ? "selected" : ""}" data-tipo="${escapeHtml(tipoNombre)}">
+            <span class="tipo-chip-name">${escapeHtml(tipoNombre)}</span>
+            <span class="tipo-chip-val">${fmtMoney(sumaTipo)}</span>
+          </div>
+        `;
+      }).join("");
+
+      els.tipoChipsContainer.querySelectorAll(".tipo-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          const t = chip.getAttribute("data-tipo");
+          els.filtroTipoTrabajo.value = (els.filtroTipoTrabajo.value === t) ? "" : t;
+          renderizarVistaReporte();
+        });
+      });
+
+      const repsFiltrados = obtenerReportesFiltradosLocales(false);
+      actualizarKPIs(repsFiltrados);
+
+      const cont = obtenerContratistaSeleccionadaObj();
+      const nombreCont = cont
+        ? `${obtenerCampoFlexible(cont, ["Razon_Social", "Nombre"]) || cont.ID_Contratista}`
+        : "Todas las Contratistas";
+
+      const tipoLabel = tipoActual || "Todos los Tipos (001 - 006)";
+      els.reportContextInfo.innerHTML = `<strong>Factura por Tipo de Trabajo:</strong> ${escapeHtml(nombreCont)} · <strong>Rubro:</strong> ${escapeHtml(tipoLabel)}`;
+
+      const filas = construirFilasReporte2(repsFiltrados, tipoActual);
+      if (filas.length === 0) {
+        els.reportTableContainer.innerHTML = `<div class="empty-state">No hay labores registradas para "${escapeHtml(tipoLabel)}" en este período.</div>`;
+        return;
+      }
+
+      const totalRubro = filas.reduce((s, f) => s + f.subtotal, 0);
+
+      const bodyHtml = filas.map(f => `
+        <tr>
+          <td>${escapeHtml(f.fecha)}</td>
+          <td><strong>${escapeHtml(f.idReporte)}</strong></td>
+          <td>${escapeHtml(f.idNodo)}</td>
+          <td>${escapeHtml(f.tipoTrabajo)}</td>
+          <td>${escapeHtml(f.codigo)}</td>
+          <td>${escapeHtml(f.actividad)}</td>
+          <td class="text-center">${fmtQty(f.cantidad)}</td>
+          <td class="text-right">${fmtMoney(f.tarifa)}</td>
+          <td class="text-right">${fmtMoney(f.subtotal)}</td>
+        </tr>
+      `).join("");
+
+      els.reportTableContainer.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>N° Reporte</th>
+              <th>Nodo FTTH</th>
+              <th>Tipo de Trabajo</th>
+              <th>Código</th>
+              <th>Labor / Actividad</th>
+              <th class="text-center">Cantidad</th>
+              <th class="text-right">Tarifa USD</th>
+              <th class="text-right">Subtotal USD</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyHtml}
+            <tr class="total-row">
+              <td colspan="8" class="text-right">TOTAL RUBRO (${escapeHtml(tipoLabel)}) USD:</td>
+              <td class="text-right">${fmtMoney(totalRubro)}</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    // =========================================================================
+    // REPORTE 3: MATERIALES UTILIZADOS POR CONTRATISTA EN UN PERÍODO
+    // =========================================================================
+    function construirMaterialesConsolidado(reps) {
+      const mapa = new Map();
+      reps.forEach(rep => {
+        (rep.materiales || []).forEach(m => {
+          const clave = `${m.codigo || ""}||${m.nombre || ""}`;
+          if (!mapa.has(clave)) {
+            mapa.set(clave, {
+              codigo: m.codigo || "-",
+              nombre: m.nombre || "Material",
+              unidad: m.unidad || "Und",
+              cantidadTotal: 0,
+              reportesSet: new Set()
+            });
+          }
+          const entry = mapa.get(clave);
+          entry.cantidadTotal = Number((entry.cantidadTotal + limpiarNumero(m.cantidad)).toFixed(3));
+          if (rep.idReporte) entry.reportesSet.add(rep.idReporte);
+        });
+      });
+
+      return Array.from(mapa.values()).map(item => ({
+        codigo: item.codigo,
+        nombre: item.nombre,
+        unidad: item.unidad,
+        cantidadTotal: item.cantidadTotal,
+        numReportes: item.reportesSet.size
+      }));
+    }
+
+    function construirMaterialesDetalle(reps) {
+      const filas = [];
+      reps.forEach(rep => {
+        (rep.materiales || []).forEach(m => {
+          filas.push({
+            fecha: m.fechaTrabajo || rep.fechaTrabajo,
+            idReporte: rep.idReporte,
+            idContratista: rep.idContratista,
+            idNodo: m.idNodo || rep.idNodo,
+            tipoTrabajo: m.tipoTrabajo || rep.tipoTrabajo,
+            codigo: m.codigo || "-",
+            nombre: m.nombre || "Material",
+            unidad: m.unidad || "Und",
+            cantidad: limpiarNumero(m.cantidad)
+          });
+        });
+      });
+      return filas;
+    }
+
+    function renderReporte3Materiales() {
+      const reps = obtenerReportesFiltradosLocales(false);
+      actualizarKPIs(reps);
+
+      const cont = obtenerContratistaSeleccionadaObj();
+      const nombreCont = cont
+        ? `${obtenerCampoFlexible(cont, ["Razon_Social", "Nombre"]) || cont.ID_Contratista}`
+        : "Todas las Contratistas";
+
+      const rangoTxt = `${els.filtroDesde.value || "Inicio"} al ${els.filtroHasta.value || "Hoy"}`;
+      els.reportContextInfo.innerHTML = `<strong>Consumo de Materiales:</strong> ${escapeHtml(nombreCont)} · <strong>Período:</strong> ${escapeHtml(rangoTxt)}`;
+
+      if (state.matMode === "consolidado") {
+        const cons = construirMaterialesConsolidado(reps);
+        if (cons.length === 0) {
+          els.reportTableContainer.innerHTML = '<div class="empty-state">No hay consumo de materiales registrado en este período y filtro.</div>';
+          return;
+        }
+
+        const totalUnidades = cons.reduce((s, c) => s + c.cantidadTotal, 0);
+        const bodyHtml = cons.map(c => `
+          <tr>
+            <td>${escapeHtml(c.codigo)}</td>
+            <td>${escapeHtml(c.nombre)}</td>
+            <td class="text-center">${escapeHtml(c.unidad)}</td>
+            <td class="text-center">${c.numReportes}</td>
+            <td class="text-right"><strong>${fmtQty(c.cantidadTotal)}</strong></td>
+          </tr>
+        `).join("");
+
+        els.reportTableContainer.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Código Material</th>
+                <th>Material / Descripción</th>
+                <th class="text-center">Unidad</th>
+                <th class="text-center">N° Reportes</th>
+                <th class="text-right">Cantidad Total Utilizada</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bodyHtml}
+              <tr class="total-row">
+                <td colspan="4" class="text-right">SUMA TOTAL DE CANTIDADES CONSUMIDAS:</td>
+                <td class="text-right">${fmtQty(totalUnidades)}</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      } else {
+        const det = construirMaterialesDetalle(reps);
+        if (det.length === 0) {
+          els.reportTableContainer.innerHTML = '<div class="empty-state">No hay detalle de materiales para los filtros seleccionados.</div>';
+          return;
+        }
+
+        const totalDet = det.reduce((s, d) => s + d.cantidad, 0);
+        const bodyHtml = det.map(d => `
+          <tr>
+            <td>${escapeHtml(d.fecha)}</td>
+            <td><strong>${escapeHtml(d.idReporte)}</strong></td>
+            <td>${escapeHtml(d.idNodo)}</td>
+            <td>${escapeHtml(d.tipoTrabajo)}</td>
+            <td>${escapeHtml(d.codigo)}</td>
+            <td>${escapeHtml(d.nombre)}</td>
+            <td class="text-center">${escapeHtml(d.unidad)}</td>
+            <td class="text-right"><strong>${fmtQty(d.cantidad)}</strong></td>
+          </tr>
+        `).join("");
+
+        els.reportTableContainer.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>N° Reporte</th>
+                <th>Nodo FTTH</th>
+                <th>Tipo de Trabajo</th>
+                <th>Código</th>
+                <th>Material</th>
+                <th class="text-center">Unidad</th>
+                <th class="text-right">Cantidad</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bodyHtml}
+              <tr class="total-row">
+                <td colspan="7" class="text-right">TOTAL CANTIDAD CONSUMIDA:</td>
+                <td class="text-right">${fmtQty(totalDet)}</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN A EXCEL (.xlsx) CON SHEETJS
+    // =========================================================================
+    function exportarActualAExcel() {
+      if (typeof XLSX === "undefined") {
+        mostrarAlerta("error", "No se cargó la librería SheetJS para exportar a Excel.");
+        return;
+      }
+
+      const cont = obtenerContratistaSeleccionadaObj();
+      const nombreCont = cont
+        ? (obtenerCampoFlexible(cont, ["Razon_Social", "Nombre"]) || cont.ID_Contratista)
+        : "TODAS_LAS_CONTRATISTAS";
+      const rifCont = cont ? (obtenerCampoFlexible(cont, ["RIF"]) || "") : "";
+      const desde = els.filtroDesde.value || "INICIO";
+      const hasta = els.filtroHasta.value || "HOY";
+
+      const wb = XLSX.utils.book_new();
+      let filename = `Netuno_Reporte_${desde}_${hasta}.xlsx`;
+
+      if (state.activeTab === "rep1") {
+        const reps = obtenerReportesFiltradosLocales(false);
+        const filas = construirFilasReporte1(reps);
+        if (filas.length === 0) {
+          mostrarAlerta("info", "No hay datos para exportar en Factura Total por Contratista.");
+          return;
+        }
+
+        const total = filas.reduce((s, f) => s + f.subtotal, 0);
+        const sheetData = [
+          ["NETUNO - GERENCIA DE DISEÑO Y CONSTRUCCIÓN"],
+          ["REPORTE 1: FACTURA / LIQUIDACIÓN POR CONTRATISTA (TODAS LAS LABORES)"],
+          ["Contratista:", nombreCont, "RIF:", rifCont],
+          ["Período:", `${desde} al ${hasta}`, "Nodo:", els.filtroNodo.value || "TODOS"],
+          [],
+          ["Fecha", "N° Reporte", "Nodo FTTH", "Tipo de Trabajo", "Código", "Labor / Actividad", "Cantidad", "Tarifa USD", "Subtotal USD"]
+        ];
+
+        filas.forEach(f => {
+          sheetData.push([f.fecha, f.idReporte, f.idNodo, f.tipoTrabajo, f.codigo, f.actividad, f.cantidad, f.tarifa, f.subtotal]);
+        });
+
+        sheetData.push([]);
+        sheetData.push(["", "", "", "", "", "", "", "TOTAL BAREMO USD:", total]);
+
+        const ws = XLSX.utils.aoa_to_sheet(sheetData);
+        XLSX.utils.book_append_sheet(wb, ws, "Factura_Total");
+        filename = `Factura_Total_${nombreCont.replace(/[^a-zA-Z0-9_-]/g, "_")}_${desde}_${hasta}.xlsx`;
+      } else if (state.activeTab === "rep2") {
+        const repsBase = obtenerReportesFiltradosLocales(true);
+        const tipoSel = els.filtroTipoTrabajo.value;
+
+        if (tipoSel) {
+          const filas = construirFilasReporte2(repsBase, tipoSel);
+          if (filas.length === 0) {
+            mostrarAlerta("info", "No hay labores para este tipo de trabajo en el período seleccionado.");
+            return;
+          }
+          const total = filas.reduce((s, f) => s + f.subtotal, 0);
+          const sheetData = [
+            ["NETUNO - GERENCIA DE DISEÑO Y CONSTRUCCIÓN"],
+            ["REPORTE 2: FACTURA POR TIPO DE TRABAJO"],
+            ["Contratista:", nombreCont, "RIF:", rifCont],
+            ["Tipo de Trabajo:", tipoSel, "Período:", `${desde} al ${hasta}`],
+            [],
+            ["Fecha", "N° Reporte", "Nodo FTTH", "Tipo de Trabajo", "Código", "Labor / Actividad", "Cantidad", "Tarifa USD", "Subtotal USD"]
+          ];
+          filas.forEach(f => {
+            sheetData.push([f.fecha, f.idReporte, f.idNodo, f.tipoTrabajo, f.codigo, f.actividad, f.cantidad, f.tarifa, f.subtotal]);
+          });
+          sheetData.push([]);
+          sheetData.push(["", "", "", "", "", "", "", `TOTAL ${tipoSel} USD:`, total]);
+          const ws = XLSX.utils.aoa_to_sheet(sheetData);
+          XLSX.utils.book_append_sheet(wb, ws, tipoSel.replace(/[^a-zA-Z0-9]/g, "_").substring(0, 30));
+        } else {
+          // Exporta un libro con una hoja por cada tipo de trabajo (001 - 006) que tenga datos
+          let hojasAgregadas = 0;
+          TIPOS_TRABAJO_ORDEN.forEach(tNombre => {
+            const filas = construirFilasReporte2(repsBase, tNombre);
+            if (filas.length === 0) return;
+            hojasAgregadas++;
+            const total = filas.reduce((s, f) => s + f.subtotal, 0);
+            const sheetData = [
+              ["NETUNO - GERENCIA DE DISEÑO Y CONSTRUCCIÓN"],
+              ["REPORTE 2: FACTURA POR TIPO DE TRABAJO"],
+              ["Contratista:", nombreCont, "RIF:", rifCont],
+              ["Tipo de Trabajo:", tNombre, "Período:", `${desde} al ${hasta}`],
+              [],
+              ["Fecha", "N° Reporte", "Nodo FTTH", "Tipo de Trabajo", "Código", "Labor / Actividad", "Cantidad", "Tarifa USD", "Subtotal USD"]
+            ];
+            filas.forEach(f => {
+              sheetData.push([f.fecha, f.idReporte, f.idNodo, f.tipoTrabajo, f.codigo, f.actividad, f.cantidad, f.tarifa, f.subtotal]);
+            });
+            sheetData.push([]);
+            sheetData.push(["", "", "", "", "", "", "", `TOTAL ${tNombre} USD:`, total]);
+            const ws = XLSX.utils.aoa_to_sheet(sheetData);
+            const codMatch = tNombre.match(/\((\d+)\)/);
+            const tabName = codMatch ? `Tipo_${codMatch[1]}` : tNombre.substring(0, 28);
+            XLSX.utils.book_append_sheet(wb, ws, tabName);
+          });
+
+          if (hojasAgregadas === 0) {
+            mostrarAlerta("info", "No hay labores en los tipos 001 - 006 para este período.");
+            return;
+          }
+        }
+
+        filename = `Factura_TiposTrabajo_${nombreCont.replace(/[^a-zA-Z0-9_-]/g, "_")}_${desde}_${hasta}.xlsx`;
+      } else {
+        const reps = obtenerReportesFiltradosLocales(false);
+        const cons = construirMaterialesConsolidado(reps);
+        const det = construirMaterialesDetalle(reps);
+
+        if (cons.length === 0 && det.length === 0) {
+          mostrarAlerta("info", "No hay materiales reportados en el período seleccionado.");
+          return;
+        }
+
+        const wsConsData = [
+          ["NETUNO - GERENCIA DE DISEÑO Y CONSTRUCCIÓN"],
+          ["REPORTE 3: MATERIALES UTILIZADOS POR CONTRATISTA (CONSOLIDADO)"],
+          ["Contratista:", nombreCont, "RIF:", rifCont],
+          ["Período:", `${desde} al ${hasta}`, "Nodo:", els.filtroNodo.value || "TODOS"],
+          [],
+          ["Código Material", "Material / Descripción", "Unidad", "N° Reportes", "Cantidad Total Utilizada"]
+        ];
+        cons.forEach(c => wsConsData.push([c.codigo, c.nombre, c.unidad, c.numReportes, c.cantidadTotal]));
+        const wsCons = XLSX.utils.aoa_to_sheet(wsConsData);
+        XLSX.utils.book_append_sheet(wb, wsCons, "Materiales_Consolidado");
+
+        const wsDetData = [
+          ["NETUNO - GERENCIA DE DISEÑO Y CONSTRUCCIÓN"],
+          ["REPORTE 3: TRAZABILIDAD DE MATERIALES POR REPORTE"],
+          ["Contratista:", nombreCont, "Período:", `${desde} al ${hasta}`],
+          [],
+          ["Fecha", "N° Reporte", "Nodo FTTH", "Tipo de Trabajo", "Código", "Material", "Unidad", "Cantidad"]
+        ];
+        det.forEach(d => wsDetData.push([d.fecha, d.idReporte, d.idNodo, d.tipoTrabajo, d.codigo, d.nombre, d.unidad, d.cantidad]));
+        const wsDet = XLSX.utils.aoa_to_sheet(wsDetData);
+        XLSX.utils.book_append_sheet(wb, wsDet, "Materiales_Detalle");
+
+        filename = `Materiales_${nombreCont.replace(/[^a-zA-Z0-9_-]/g, "_")}_${desde}_${hasta}.xlsx`;
+      }
+
+      XLSX.writeFile(wb, filename);
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN A PDF (.pdf) CON JSPDF + AUTOTABLE
+    // =========================================================================
+    function exportarActualAPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        mostrarAlerta("error", "No se cargó la librería jsPDF para exportar a PDF.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "letter" });
+
+      const cont = obtenerContratistaSeleccionadaObj();
+      const nombreCont = cont
+        ? (obtenerCampoFlexible(cont, ["Razon_Social", "Nombre"]) || cont.ID_Contratista)
+        : "Todas las Contratistas";
+      const rifCont = cont ? (obtenerCampoFlexible(cont, ["RIF"]) || "-") : "-";
+      const desde = els.filtroDesde.value || "Inicio";
+      const hasta = els.filtroHasta.value || "Hoy";
+
+      let tituloReporte = "";
+      let subtituloReporte = `Contratista: ${nombreCont} (RIF: ${rifCont})   |   Período: ${desde} al ${hasta}`;
+      let head = [];
+      let body = [];
+      let filename = "Reporte_Netuno.pdf";
+
+      if (state.activeTab === "rep1") {
+        const reps = obtenerReportesFiltradosLocales(false);
+        const filas = construirFilasReporte1(reps);
+        if (filas.length === 0) {
+          mostrarAlerta("info", "No hay datos para exportar en PDF.");
+          return;
+        }
+        const total = filas.reduce((s, f) => s + f.subtotal, 0);
+        tituloReporte = "NETUNO — FACTURA / LIQUIDACIÓN POR CONTRATISTA (TODAS LAS LABORES)";
+        head = [["Fecha", "N° Reporte", "Nodo", "Tipo de Trabajo", "Código", "Labor / Actividad", "Cant.", "Tarifa USD", "Subtotal USD"]];
+        body = filas.map(f => [
+          f.fecha, f.idReporte, f.idNodo, f.tipoTrabajo, f.codigo, f.actividad,
+          fmtQty(f.cantidad), fmtMoney(f.tarifa), fmtMoney(f.subtotal)
+        ]);
+        body.push(["", "", "", "", "", "", "", "TOTAL BAREMO:", fmtMoney(total)]);
+        filename = `Factura_Total_${nombreCont.replace(/[^a-zA-Z0-9_-]/g, "_")}_${desde}_${hasta}.pdf`;
+      } else if (state.activeTab === "rep2") {
+        const reps = obtenerReportesFiltradosLocales(false);
+        const tipoSel = els.filtroTipoTrabajo.value || "Todos los Tipos (001 - 006)";
+        const filas = construirFilasReporte2(reps, els.filtroTipoTrabajo.value);
+        if (filas.length === 0) {
+          mostrarAlerta("info", "No hay datos para este tipo de trabajo en PDF.");
+          return;
+        }
+        const total = filas.reduce((s, f) => s + f.subtotal, 0);
+        tituloReporte = `NETUNO — FACTURA POR TIPO DE TRABAJO (${tipoSel})`;
+        head = [["Fecha", "N° Reporte", "Nodo", "Tipo de Trabajo", "Código", "Labor / Actividad", "Cant.", "Tarifa USD", "Subtotal USD"]];
+        body = filas.map(f => [
+          f.fecha, f.idReporte, f.idNodo, f.tipoTrabajo, f.codigo, f.actividad,
+          fmtQty(f.cantidad), fmtMoney(f.tarifa), fmtMoney(f.subtotal)
+        ]);
+        body.push(["", "", "", "", "", "", "", "TOTAL RUBRO:", fmtMoney(total)]);
+        filename = `Factura_Tipo_${nombreCont.replace(/[^a-zA-Z0-9_-]/g, "_")}_${desde}_${hasta}.pdf`;
+      } else {
+        const reps = obtenerReportesFiltradosLocales(false);
+        if (state.matMode === "consolidado") {
+          const cons = construirMaterialesConsolidado(reps);
+          if (cons.length === 0) {
+            mostrarAlerta("info", "No hay materiales para exportar en PDF.");
+            return;
+          }
+          const totalCant = cons.reduce((s, c) => s + c.cantidadTotal, 0);
+          tituloReporte = "NETUNO — REPORTE DE MATERIALES UTILIZADOS (CONSOLIDADO)";
+          head = [["Código Material", "Material / Descripción", "Unidad", "N° Reportes", "Cantidad Total Utilizada"]];
+          body = cons.map(c => [c.codigo, c.nombre, c.unidad, String(c.numReportes), fmtQty(c.cantidadTotal)]);
+          body.push(["", "", "", "TOTAL CONSUMIDO:", fmtQty(totalCant)]);
+        } else {
+          const det = construirMaterialesDetalle(reps);
+          if (det.length === 0) {
+            mostrarAlerta("info", "No hay detalle de materiales para exportar en PDF.");
+            return;
+          }
+          const totalCant = det.reduce((s, d) => s + d.cantidad, 0);
+          tituloReporte = "NETUNO — TRAZABILIDAD DE MATERIALES POR REPORTE";
+          head = [["Fecha", "N° Reporte", "Nodo", "Tipo de Trabajo", "Código", "Material", "Unidad", "Cantidad"]];
+          body = det.map(d => [d.fecha, d.idReporte, d.idNodo, d.tipoTrabajo, d.codigo, d.nombre, d.unidad, fmtQty(d.cantidad)]);
+          body.push(["", "", "", "", "", "", "TOTAL:", fmtQty(totalCant)]);
+        }
+        filename = `Materiales_${nombreCont.replace(/[^a-zA-Z0-9_-]/g, "_")}_${desde}_${hasta}.pdf`;
+      }
+
+      // Cabecera institucional en PDF
+      doc.setFillColor(10, 37, 64);
+      doc.rect(36, 28, doc.internal.pageSize.getWidth() - 72, 46, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(12);
+      doc.setFont(undefined, "bold");
+      doc.text(tituloReporte, 48, 48);
+      doc.setFontSize(9.5);
+      doc.setFont(undefined, "normal");
+      doc.text(subtituloReporte, 48, 64);
+
+      doc.autoTable({
+        startY: 84,
+        head: head,
+        body: body,
+        theme: "grid",
+        styles: { fontSize: 8.5, cellPadding: 5, textColor: [31, 41, 55] },
+        headStyles: { fillColor: [10, 37, 64], textColor: [255, 255, 255], fontStyle: "bold" },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        margin: { left: 36, right: 36 }
+      });
+
+      const pageCount = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.text(
+          `Gerencia de Diseño y Construcción · Netuno   |   Página ${i} de ${pageCount}`,
+          36,
+          doc.internal.pageSize.getHeight() - 18
+        );
+      }
+
+      doc.save(filename);
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
