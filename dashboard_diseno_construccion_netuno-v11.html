@@ -1633,11 +1633,11 @@
       const filasDetHtml = detalle.map(d => `
         <tr>
           <td class="text-center">${escapeHtml(d.fecha)}</td>
-          ${incluirColTipo ? `<td>${escapeHtml(d.tipoTrabajo)}</td>` : ""}
           <td>${escapeHtml(d.actividad)}</td>
           <td class="text-center">${escapeHtml(d.unidad)}</td>
           <td class="text-right">${fmtQty(d.cantidad)}</td>
           <td class="text-center">${escapeHtml(d.nodo)}</td>
+          ${incluirColTipo ? `<td>${escapeHtml(d.tipoTrabajo)}</td>` : ""}
           <td>${escapeHtml(d.laborRealizada)}</td>
         </tr>
       `).join("");
@@ -1755,11 +1755,11 @@
             <thead>
               <tr>
                 <th style="width: 95px;">FECHA</th>
-                ${incluirColTipo ? `<th style="width: 165px;">TIPO DE TRABAJO</th>` : ""}
                 <th>ACTIVIDAD</th>
                 <th style="width: 70px;">UNIDAD</th>
                 <th style="width: 85px;">CANTIDAD</th>
                 <th style="width: 160px;">NODO</th>
+                ${incluirColTipo ? `<th style="width: 165px;">TIPO DE TRABAJO</th>` : ""}
                 <th>LABOR REALIZADA</th>
               </tr>
             </thead>
@@ -2322,19 +2322,19 @@
       if (incluirColTipo) {
         sheetDetData = [
           [`Listado de Labores de la contratista: ${datosCont.razonSocial}`, "", "", "", "", "", etiquetaAnexo],
-          ["FECHA", "TIPO DE TRABAJO", "ACTIVIDAD", "UNIDAD", "CANTIDAD", "NODO", "LABOR REALIZADA"]
+          ["FECHA", "ACTIVIDAD", "UNIDAD", "CANTIDAD", "NODO", "TIPO DE TRABAJO", "LABOR REALIZADA"]
         ];
         detalle.forEach(d => {
-          sheetDetData.push([d.fecha, d.tipoTrabajo, d.actividad, d.unidad, d.cantidad, d.nodo, d.laborRealizada]);
+          sheetDetData.push([d.fecha, d.actividad, d.unidad, d.cantidad, d.nodo, d.tipoTrabajo, d.laborRealizada]);
         });
         wsDet = XLSX.utils.aoa_to_sheet(sheetDetData);
         wsDet["!cols"] = [
           { wch: 13 },
-          { wch: 25 },
           { wch: 36 },
           { wch: 10 },
           { wch: 11 },
           { wch: 32 },
+          { wch: 25 },
           { wch: 32 }
         ];
         mergesDet = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
@@ -2346,11 +2346,11 @@
         for (let r = 2; r < sheetDetData.length; r++) {
           const bg = (r - 2) % 2 === 1 ? "F8FAFC" : "FFFFFF";
           estilosDet.push({ r1: r, r2: r, c1: 0, c2: 0, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
-          estilosDet.push({ r1: r, r2: r, c1: 1, c2: 1, fill: bg, border: "thin", align: "left", font: { sz: 9 } });
-          estilosDet.push({ r1: r, r2: r, c1: 2, c2: 2, fill: bg, border: "thin", align: "left", font: { sz: 9.5 } });
-          estilosDet.push({ r1: r, r2: r, c1: 3, c2: 3, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
-          estilosDet.push({ r1: r, r2: r, c1: 4, c2: 4, fill: bg, border: "thin", align: "right", font: { sz: 9.5 } });
-          estilosDet.push({ r1: r, r2: r, c1: 5, c2: 5, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 1, c2: 1, fill: bg, border: "thin", align: "left", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 2, c2: 2, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 3, c2: 3, fill: bg, border: "thin", align: "right", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 4, c2: 4, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 5, c2: 5, fill: bg, border: "thin", align: "left", font: { sz: 9 } });
           estilosDet.push({ r1: r, r2: r, c1: 6, c2: 6, fill: bg, border: "thin", align: "left", font: { sz: 9.5 } });
         }
       } else {
@@ -2643,22 +2643,22 @@
       doc.text(etiquetaAnexo, marginX + contentW - 8, 40, { align: "right" });
 
       const headDet = incluirColTipo
-        ? [["FECHA", "TIPO DE TRABAJO", "ACTIVIDAD", "UNIDAD", "CANT.", "NODO", "LABOR REALIZADA"]]
+        ? [["FECHA", "ACTIVIDAD", "UNIDAD", "CANT.", "NODO", "TIPO DE TRABAJO", "LABOR REALIZADA"]]
         : [["FECHA", "ACTIVIDAD", "UNIDAD", "CANT.", "NODO", "LABOR REALIZADA"]];
 
       const bodyDet = detalle.map(d => (
         incluirColTipo
-          ? [d.fecha, d.tipoTrabajo, d.actividad, d.unidad, fmtQty(d.cantidad), d.nodo, d.laborRealizada]
+          ? [d.fecha, d.actividad, d.unidad, fmtQty(d.cantidad), d.nodo, d.tipoTrabajo, d.laborRealizada]
           : [d.fecha, d.actividad, d.unidad, fmtQty(d.cantidad), d.nodo, d.laborRealizada]
       ));
 
       const colStylesDet = incluirColTipo
         ? {
             0: { halign: "center", cellWidth: 50 },
-            1: { halign: "left", cellWidth: 82 },
-            3: { halign: "center", cellWidth: 38 },
-            4: { halign: "right", cellWidth: 38 },
-            5: { halign: "center", cellWidth: 84 }
+            2: { halign: "center", cellWidth: 38 },
+            3: { halign: "right", cellWidth: 38 },
+            4: { halign: "center", cellWidth: 84 },
+            5: { halign: "left", cellWidth: 82 }
           }
         : {
             0: { halign: "center", cellWidth: 58 },
