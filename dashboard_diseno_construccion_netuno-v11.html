@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Diseño y Construcción FTTH | Netuno</title>
   <!-- SheetJS para exportación real a .xlsx -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <!-- jsPDF + AutoTable para exportación limpia a .PDF -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
@@ -1445,8 +1445,8 @@
       };
     }
 
-    // Resumen de factura proforma agrupado por actividad (similar a imagen_7.png)
-    function construirResumenFactura(reps) {
+    // Resumen de factura proforma agrupado por actividad (y opcionalmente por Tipo de Trabajo)
+    function construirResumenFactura(reps, incluirTipo = false) {
       const mapa = new Map();
       let idx = 0;
 
@@ -1454,11 +1454,13 @@
         const acts = rep.actividades || [];
         if (acts.length === 0 && rep.totalBaremo > 0) {
           const desc = rep.descripcion || "TRABAJO REPORTADO";
-          const clave = `REP||${desc}||${rep.totalBaremo}`;
+          const tipoT = rep.tipoTrabajo || "SIN ESPECIFICAR";
+          const clave = incluirTipo ? `REP||${tipoT}||${desc}||${rep.totalBaremo}` : `REP||${desc}||${rep.totalBaremo}`;
           if (!mapa.has(clave)) {
             idx++;
             mapa.set(clave, {
               codigo: String(idx),
+              tipoTrabajo: tipoT,
               descripcion: desc,
               cantidad: 1,
               precioUnitario: rep.totalBaremo,
@@ -1472,15 +1474,17 @@
         } else {
           acts.forEach(a => {
             const desc = a.descripcion || a.codigo || "LABOR";
+            const tipoT = a.tipoTrabajo || rep.tipoTrabajo || "SIN ESPECIFICAR";
             const tarifa = limpiarNumero(a.costoUnitario);
             const cant = limpiarNumero(a.cantidad);
             const sub = Number((cant * tarifa).toFixed(2));
-            const clave = `${desc}||${tarifa.toFixed(4)}`;
+            const clave = incluirTipo ? `${tipoT}||${desc}||${tarifa.toFixed(4)}` : `${desc}||${tarifa.toFixed(4)}`;
 
             if (!mapa.has(clave)) {
               idx++;
               mapa.set(clave, {
                 codigo: a.codigo || String(idx),
+                tipoTrabajo: tipoT,
                 descripcion: desc,
                 cantidad: cant,
                 precioUnitario: tarifa,
@@ -1600,7 +1604,8 @@
     }
 
     function generarHtmlPrefacturaYListado(reps, datosCont, rubroEtiqueta = "") {
-      const resumen = construirResumenFactura(reps);
+      const incluirColTipo = !rubroEtiqueta;
+      const resumen = construirResumenFactura(reps, incluirColTipo);
       const detalle = construirListadoDetalladoLabores(reps);
 
       if (resumen.length === 0 && detalle.length === 0) {
@@ -1619,6 +1624,7 @@
           <td class="text-center">${i + 1}</td>
           <td class="text-right">${fmtQty(item.cantidad)}</td>
           <td class="text-right">${fmtMoney(item.precioUnitario)}</td>
+          ${incluirColTipo ? `<td>${escapeHtml(item.tipoTrabajo)}</td>` : ""}
           <td>${escapeHtml(item.descripcion)}</td>
           <td class="text-right">${fmtNumPlain(item.total)}</td>
         </tr>
@@ -1627,6 +1633,7 @@
       const filasDetHtml = detalle.map(d => `
         <tr>
           <td class="text-center">${escapeHtml(d.fecha)}</td>
+          ${incluirColTipo ? `<td>${escapeHtml(d.tipoTrabajo)}</td>` : ""}
           <td>${escapeHtml(d.actividad)}</td>
           <td class="text-center">${escapeHtml(d.unidad)}</td>
           <td class="text-right">${fmtQty(d.cantidad)}</td>
@@ -1674,11 +1681,12 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th style="width: 75px;">Código</th>
-                  <th style="width: 95px;">Cantidad</th>
-                  <th style="width: 110px;">Precio Unitario</th>
+                  <th style="width: 65px;">Código</th>
+                  <th style="width: 85px;">Cantidad</th>
+                  <th style="width: 105px;">Precio Unitario</th>
+                  ${incluirColTipo ? `<th style="width: 175px;">Tipo de Trabajo</th>` : ""}
                   <th>Descripción</th>
-                  <th style="width: 120px;">Total $</th>
+                  <th style="width: 110px;">Total $</th>
                 </tr>
               </thead>
               <tbody>
@@ -1746,11 +1754,12 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th style="width: 105px;">FECHA</th>
+                <th style="width: 95px;">FECHA</th>
+                ${incluirColTipo ? `<th style="width: 165px;">TIPO DE TRABAJO</th>` : ""}
                 <th>ACTIVIDAD</th>
-                <th style="width: 75px;">UNIDAD</th>
-                <th style="width: 95px;">CANTIDAD</th>
-                <th style="width: 170px;">NODO</th>
+                <th style="width: 70px;">UNIDAD</th>
+                <th style="width: 85px;">CANTIDAD</th>
+                <th style="width: 160px;">NODO</th>
                 <th>LABOR REALIZADA</th>
               </tr>
             </thead>
@@ -2026,7 +2035,8 @@
     }
 
     function agregarHojasPrefacturaAWorkbook(wb, reps, datosCont, rubroEtiqueta, nombreHojaPref, nombreHojaDet) {
-      const resumen = construirResumenFactura(reps);
+      const incluirColTipo = !rubroEtiqueta;
+      const resumen = construirResumenFactura(reps, incluirColTipo);
       const detalle = construirListadoDetalladoLabores(reps);
       if (resumen.length === 0 && detalle.length === 0) return false;
 
@@ -2038,168 +2048,343 @@
       const etiquetaProforma = rubroEtiqueta ? `PROFORMA · ${rubroEtiqueta}` : "FACTURA PROFORMA";
       const etiquetaAnexo = rubroEtiqueta ? `PREFACTURA · ${rubroEtiqueta}` : "PREFACTURA";
 
-      const aoa = [
-        ["", "", datosCont.razonSocial.toUpperCase(), "", "", "PREFACTURA", ""],
-        ["", "", datosCont.rif, "", "", "Nro.", nroPref],
-        ["", "", etiquetaProforma, periodoObj.mes, periodoObj.anio, "", ""],
-        [],
-        ["Atención: NETUNO, C.A.", "", "", "", "", "", ""],
-        ["Calle 7 Edif Insenica II Piso 2 Of N/A urb La urbina Caracas (Petare)", "", "", "", "", "", ""],
-        ["J-301083350", "", "", "", "", "", ""],
-        [],
-        ["Código", "", "Cantidad", "Precio Unitario", "Descripción", "Total $", ""]
-      ];
+      let aoa, mergesPref, estilosPref, wsPref;
 
-      resumen.forEach((item, idx) => {
-        aoa.push([
-          idx + 1,
-          "",
-          item.cantidad,
-          item.precioUnitario,
-          item.descripcion,
-          item.total,
-          ""
-        ]);
-      });
+      if (incluirColTipo) {
+        // Estructura de 8 columnas (A..H) con columna "Tipo de Trabajo"
+        aoa = [
+          ["", "", datosCont.razonSocial.toUpperCase(), "", "", "", "PREFACTURA", ""],
+          ["", "", datosCont.rif, "", "", "", "Nro.", nroPref],
+          ["", "", etiquetaProforma, "", periodoObj.mes, periodoObj.anio, "", ""],
+          [],
+          ["Atención: NETUNO, C.A.", "", "", "", "", "", "", ""],
+          ["Calle 7 Edif Insenica II Piso 2 Of N/A urb La urbina Caracas (Petare)", "", "", "", "", "", "", ""],
+          ["J-301083350", "", "", "", "", "", "", ""],
+          [],
+          ["Código", "", "Cantidad", "Precio Unitario", "Tipo de Trabajo", "Descripción", "Total $", ""]
+        ];
 
-      const rowAfterItems = aoa.length;
-      aoa.push([]);
-      const rTot1 = aoa.length;
-      aoa.push(["Dirección Fiscal de la Empresa:", datosCont.direccion, "", "", "Total Base", "$", totalBase]);
-      const rTot2 = aoa.length;
-      aoa.push(["Teléfono:", datosCont.telefono, "", "", "IVA 16% US$", "$", ivaMonto]);
-      const rTot3 = aoa.length;
-      aoa.push(["Persona de Contacto:", datosCont.contacto, "", "", "Monto Total US$", "$", montoTotal]);
-      aoa.push([]);
-      aoa.push([]);
-      const rFirmaLine = aoa.length;
-      aoa.push(["___________________________", "", "___________________________", "", "", "___________________________", ""]);
-      const rFirmaTxt = aoa.length;
-      aoa.push(["GERENTE DE ADMINISTRACIÓN", "", "SUPERVISOR DE DISEÑO Y CONSTRUCCIÓN", "", "", datosCont.razonSocial.toUpperCase(), ""]);
+        resumen.forEach((item, idx) => {
+          aoa.push([
+            idx + 1,
+            "",
+            item.cantidad,
+            item.precioUnitario,
+            item.tipoTrabajo,
+            item.descripcion,
+            item.total,
+            ""
+          ]);
+        });
 
-      const wsPref = XLSX.utils.aoa_to_sheet(aoa);
-      wsPref["!cols"] = [
-        { wch: 24 },
-        { wch: 22 },
-        { wch: 16 },
-        { wch: 16 },
-        { wch: 44 },
-        { wch: 14 },
-        { wch: 14 }
-      ];
-      wsPref["!rows"] = [
-        { hpt: 22 },
-        { hpt: 18 },
-        { hpt: 20 },
-        { hpt: 10 },
-        { hpt: 18 },
-        { hpt: 18 },
-        { hpt: 18 },
-        { hpt: 10 },
-        { hpt: 22 }
-      ];
+        const rowAfterItems = aoa.length;
+        aoa.push([]);
+        const rTot1 = aoa.length;
+        aoa.push(["Dirección Fiscal de la Empresa:", datosCont.direccion, "", "", "", "Total Base", "$", totalBase]);
+        const rTot2 = aoa.length;
+        aoa.push(["Teléfono:", datosCont.telefono, "", "", "", "IVA 16% US$", "$", ivaMonto]);
+        const rTot3 = aoa.length;
+        aoa.push(["Persona de Contacto:", datosCont.contacto, "", "", "", "Monto Total US$", "$", montoTotal]);
+        aoa.push([]);
+        aoa.push([]);
+        const rFirmaLine = aoa.length;
+        aoa.push(["___________________________", "", "___________________________", "", "", "___________________________", "", ""]);
+        const rFirmaTxt = aoa.length;
+        aoa.push(["GERENTE DE ADMINISTRACIÓN", "", "SUPERVISOR DE DISEÑO Y CONSTRUCCIÓN", "", "", datosCont.razonSocial.toUpperCase(), "", ""]);
 
-      const mergesPref = [
-        { s: { r: 0, c: 0 }, e: { r: 2, c: 1 } },
-        { s: { r: 0, c: 2 }, e: { r: 0, c: 4 } },
-        { s: { r: 1, c: 2 }, e: { r: 1, c: 4 } },
-        { s: { r: 0, c: 5 }, e: { r: 0, c: 6 } },
-        { s: { r: 2, c: 5 }, e: { r: 2, c: 6 } },
-        { s: { r: 4, c: 0 }, e: { r: 4, c: 6 } },
-        { s: { r: 5, c: 0 }, e: { r: 5, c: 6 } },
-        { s: { r: 6, c: 0 }, e: { r: 6, c: 6 } },
-        { s: { r: 8, c: 0 }, e: { r: 8, c: 1 } },
-        { s: { r: 8, c: 5 }, e: { r: 8, c: 6 } },
-        { s: { r: rTot1, c: 1 }, e: { r: rTot1, c: 3 } },
-        { s: { r: rTot2, c: 1 }, e: { r: rTot2, c: 3 } },
-        { s: { r: rTot3, c: 1 }, e: { r: rTot3, c: 3 } },
-        { s: { r: rFirmaLine, c: 0 }, e: { r: rFirmaLine, c: 1 } },
-        { s: { r: rFirmaLine, c: 2 }, e: { r: rFirmaLine, c: 4 } },
-        { s: { r: rFirmaLine, c: 5 }, e: { r: rFirmaLine, c: 6 } },
-        { s: { r: rFirmaTxt, c: 0 }, e: { r: rFirmaTxt, c: 1 } },
-        { s: { r: rFirmaTxt, c: 2 }, e: { r: rFirmaTxt, c: 4 } },
-        { s: { r: rFirmaTxt, c: 5 }, e: { r: rFirmaTxt, c: 6 } }
-      ];
+        wsPref = XLSX.utils.aoa_to_sheet(aoa);
+        wsPref["!cols"] = [
+          { wch: 22 },
+          { wch: 20 },
+          { wch: 13 },
+          { wch: 15 },
+          { wch: 26 },
+          { wch: 40 },
+          { wch: 12 },
+          { wch: 14 }
+        ];
+        wsPref["!rows"] = [
+          { hpt: 22 },
+          { hpt: 18 },
+          { hpt: 20 },
+          { hpt: 10 },
+          { hpt: 18 },
+          { hpt: 18 },
+          { hpt: 18 },
+          { hpt: 10 },
+          { hpt: 24 }
+        ];
 
-      const estilosPref = [
-        { r1: 0, r2: 2, c1: 0, c2: 1, fill: "F8FAFC", border: "dark", align: "center", font: { bold: true, sz: 10, color: "475569" } },
-        { r1: 0, r2: 0, c1: 2, c2: 4, align: "center", font: { bold: true, sz: 12, color: "0F172A" } },
-        { r1: 1, r2: 1, c1: 2, c2: 4, align: "center", font: { bold: true, sz: 10, color: "334155" } },
-        { r1: 2, r2: 2, c1: 2, c2: 4, border: "dark", align: "center", font: { bold: true, sz: 9.5, color: "0F172A" } },
-        { r1: 0, r2: 0, c1: 5, c2: 6, fill: "F1F5F9", border: "dark", align: "center", font: { bold: true, sz: 10, color: "0F172A" } },
-        { r1: 1, r2: 1, c1: 5, c2: 5, border: "dark", align: "left", font: { bold: true, sz: 10, color: "0F172A" } },
-        { r1: 1, r2: 1, c1: 6, c2: 6, border: "dark", align: "right", font: { bold: true, sz: 10, color: "0F172A" } },
-        { r1: 2, r2: 2, c1: 5, c2: 6, border: "dark", align: "center", font: { bold: true, sz: 9.5, color: "0F172A" } },
-        { r1: 4, r2: 6, c1: 0, c2: 6, fill: "FAFBFD", border: "dark", align: "left", font: { sz: 10, color: "0F172A" } },
-        { r1: 4, r2: 4, c1: 0, c2: 6, fill: "FAFBFD", border: "dark", align: "left", font: { bold: true, sz: 10, color: "0F172A" } },
-        { r1: 8, r2: 8, c1: 0, c2: 6, fill: "D9E1F2", border: "dark", align: "center", font: { bold: true, sz: 10, color: "0F172A" } }
-      ];
+        mergesPref = [
+          { s: { r: 0, c: 0 }, e: { r: 2, c: 1 } },
+          { s: { r: 0, c: 2 }, e: { r: 0, c: 5 } },
+          { s: { r: 1, c: 2 }, e: { r: 1, c: 5 } },
+          { s: { r: 2, c: 2 }, e: { r: 2, c: 3 } },
+          { s: { r: 0, c: 6 }, e: { r: 0, c: 7 } },
+          { s: { r: 2, c: 6 }, e: { r: 2, c: 7 } },
+          { s: { r: 4, c: 0 }, e: { r: 4, c: 7 } },
+          { s: { r: 5, c: 0 }, e: { r: 5, c: 7 } },
+          { s: { r: 6, c: 0 }, e: { r: 6, c: 7 } },
+          { s: { r: 8, c: 0 }, e: { r: 8, c: 1 } },
+          { s: { r: 8, c: 6 }, e: { r: 8, c: 7 } },
+          { s: { r: rTot1, c: 1 }, e: { r: rTot1, c: 4 } },
+          { s: { r: rTot2, c: 1 }, e: { r: rTot2, c: 4 } },
+          { s: { r: rTot3, c: 1 }, e: { r: rTot3, c: 4 } },
+          { s: { r: rFirmaLine, c: 0 }, e: { r: rFirmaLine, c: 1 } },
+          { s: { r: rFirmaLine, c: 2 }, e: { r: rFirmaLine, c: 4 } },
+          { s: { r: rFirmaLine, c: 5 }, e: { r: rFirmaLine, c: 7 } },
+          { s: { r: rFirmaTxt, c: 0 }, e: { r: rFirmaTxt, c: 1 } },
+          { s: { r: rFirmaTxt, c: 2 }, e: { r: rFirmaTxt, c: 4 } },
+          { s: { r: rFirmaTxt, c: 5 }, e: { r: rFirmaTxt, c: 7 } }
+        ];
 
-      for (let r = 9; r < rowAfterItems; r++) {
-        mergesPref.push({ s: { r, c: 0 }, e: { r, c: 1 } });
-        mergesPref.push({ s: { r, c: 5 }, e: { r, c: 6 } });
-        const rowFill = (r - 9) % 2 === 1 ? "F8FAFC" : "FFFFFF";
-        estilosPref.push({ r1: r, r2: r, c1: 0, c2: 1, fill: rowFill, border: "thin", align: "center", font: { sz: 10 } });
-        estilosPref.push({ r1: r, r2: r, c1: 2, c2: 2, fill: rowFill, border: "thin", align: "right", font: { sz: 10 } });
-        estilosPref.push({ r1: r, r2: r, c1: 3, c2: 3, fill: rowFill, border: "thin", align: "right", font: { sz: 10 } });
-        estilosPref.push({ r1: r, r2: r, c1: 4, c2: 4, fill: rowFill, border: "thin", align: "left", font: { sz: 10 } });
-        estilosPref.push({ r1: r, r2: r, c1: 5, c2: 6, fill: rowFill, border: "thin", align: "right", font: { sz: 10 } });
+        estilosPref = [
+          { r1: 0, r2: 2, c1: 0, c2: 1, fill: "F8FAFC", border: "dark", align: "center", font: { bold: true, sz: 10, color: "475569" } },
+          { r1: 0, r2: 0, c1: 2, c2: 5, align: "center", font: { bold: true, sz: 12, color: "0F172A" } },
+          { r1: 1, r2: 1, c1: 2, c2: 5, align: "center", font: { bold: true, sz: 10, color: "334155" } },
+          { r1: 2, r2: 2, c1: 2, c2: 5, border: "dark", align: "center", font: { bold: true, sz: 9.5, color: "0F172A" } },
+          { r1: 0, r2: 0, c1: 6, c2: 7, fill: "F1F5F9", border: "dark", align: "center", font: { bold: true, sz: 10, color: "0F172A" } },
+          { r1: 1, r2: 1, c1: 6, c2: 6, border: "dark", align: "left", font: { bold: true, sz: 10, color: "0F172A" } },
+          { r1: 1, r2: 1, c1: 7, c2: 7, border: "dark", align: "right", font: { bold: true, sz: 10, color: "0F172A" } },
+          { r1: 2, r2: 2, c1: 6, c2: 7, border: "dark", align: "center", font: { bold: true, sz: 9.5, color: "0F172A" } },
+          { r1: 4, r2: 6, c1: 0, c2: 7, fill: "FAFBFD", border: "dark", align: "left", font: { sz: 10, color: "0F172A" } },
+          { r1: 4, r2: 4, c1: 0, c2: 7, fill: "FAFBFD", border: "dark", align: "left", font: { bold: true, sz: 10, color: "0F172A" } },
+          { r1: 8, r2: 8, c1: 0, c2: 7, fill: "D9E1F2", border: "dark", align: "center", font: { bold: true, sz: 10, color: "0F172A" } }
+        ];
 
-        const cellPU = XLSX.utils.encode_cell({ r, c: 3 });
-        const cellTot = XLSX.utils.encode_cell({ r, c: 5 });
-        if (wsPref[cellPU]) wsPref[cellPU].z = "$#,##0.00";
-        if (wsPref[cellTot]) wsPref[cellTot].z = "#,##0.00";
+        for (let r = 9; r < rowAfterItems; r++) {
+          mergesPref.push({ s: { r, c: 0 }, e: { r, c: 1 } });
+          mergesPref.push({ s: { r, c: 6 }, e: { r, c: 7 } });
+          const rowFill = (r - 9) % 2 === 1 ? "F8FAFC" : "FFFFFF";
+          estilosPref.push({ r1: r, r2: r, c1: 0, c2: 1, fill: rowFill, border: "thin", align: "center", font: { sz: 10 } });
+          estilosPref.push({ r1: r, r2: r, c1: 2, c2: 2, fill: rowFill, border: "thin", align: "right", font: { sz: 10 } });
+          estilosPref.push({ r1: r, r2: r, c1: 3, c2: 3, fill: rowFill, border: "thin", align: "right", font: { sz: 10 } });
+          estilosPref.push({ r1: r, r2: r, c1: 4, c2: 4, fill: rowFill, border: "thin", align: "left", font: { sz: 9.5 } });
+          estilosPref.push({ r1: r, r2: r, c1: 5, c2: 5, fill: rowFill, border: "thin", align: "left", font: { sz: 10 } });
+          estilosPref.push({ r1: r, r2: r, c1: 6, c2: 7, fill: rowFill, border: "thin", align: "right", font: { sz: 10 } });
+
+          const cellPU = XLSX.utils.encode_cell({ r, c: 3 });
+          const cellTot = XLSX.utils.encode_cell({ r, c: 6 });
+          if (wsPref[cellPU]) wsPref[cellPU].z = "$#,##0.00";
+          if (wsPref[cellTot]) wsPref[cellTot].z = "#,##0.00";
+        }
+
+        [rTot1, rTot2, rTot3].forEach((r, idx) => {
+          const esFinal = idx === 2;
+          estilosPref.push({ r1: r, r2: r, c1: 0, c2: 0, fill: "F1F5F9", border: "dark", align: "left", font: { bold: true, sz: 9.5 } });
+          estilosPref.push({ r1: r, r2: r, c1: 1, c2: 4, fill: "FFFFFF", border: "dark", align: "left", font: { sz: 9.5 } });
+          estilosPref.push({ r1: r, r2: r, c1: 5, c2: 5, fill: esFinal ? "EBF4FF" : "FFFFFF", border: "dark", align: "left", font: { bold: true, sz: esFinal ? 10.5 : 10, color: esFinal ? "0A2540" : "0F172A" } });
+          estilosPref.push({ r1: r, r2: r, c1: 6, c2: 6, fill: esFinal ? "EBF4FF" : "FFFFFF", border: "dark", align: "center", font: { bold: true, sz: esFinal ? 10.5 : 10, color: esFinal ? "0A2540" : "0F172A" } });
+          estilosPref.push({ r1: r, r2: r, c1: 7, c2: 7, fill: esFinal ? "EBF4FF" : "FFFFFF", border: "dark", align: "right", font: { bold: true, sz: esFinal ? 10.5 : 10, color: esFinal ? "0A2540" : "0F172A" } });
+
+          const cVal = XLSX.utils.encode_cell({ r, c: 7 });
+          if (wsPref[cVal]) wsPref[cVal].z = "#,##0.00";
+        });
+
+        estilosPref.push({ r1: rFirmaLine, r2: rFirmaLine, c1: 0, c2: 7, align: "center", font: { bold: true, sz: 9.5 } });
+        estilosPref.push({ r1: rFirmaTxt, r2: rFirmaTxt, c1: 0, c2: 7, align: "center", font: { bold: true, sz: 9 } });
+      } else {
+        // Estructura de 7 columnas (A..G) para Tipo de Trabajo específico
+        aoa = [
+          ["", "", datosCont.razonSocial.toUpperCase(), "", "", "PREFACTURA", ""],
+          ["", "", datosCont.rif, "", "", "Nro.", nroPref],
+          ["", "", etiquetaProforma, periodoObj.mes, periodoObj.anio, "", ""],
+          [],
+          ["Atención: NETUNO, C.A.", "", "", "", "", "", ""],
+          ["Calle 7 Edif Insenica II Piso 2 Of N/A urb La urbina Caracas (Petare)", "", "", "", "", "", ""],
+          ["J-301083350", "", "", "", "", "", ""],
+          [],
+          ["Código", "", "Cantidad", "Precio Unitario", "Descripción", "Total $", ""]
+        ];
+
+        resumen.forEach((item, idx) => {
+          aoa.push([
+            idx + 1,
+            "",
+            item.cantidad,
+            item.precioUnitario,
+            item.descripcion,
+            item.total,
+            ""
+          ]);
+        });
+
+        const rowAfterItems = aoa.length;
+        aoa.push([]);
+        const rTot1 = aoa.length;
+        aoa.push(["Dirección Fiscal de la Empresa:", datosCont.direccion, "", "", "Total Base", "$", totalBase]);
+        const rTot2 = aoa.length;
+        aoa.push(["Teléfono:", datosCont.telefono, "", "", "IVA 16% US$", "$", ivaMonto]);
+        const rTot3 = aoa.length;
+        aoa.push(["Persona de Contacto:", datosCont.contacto, "", "", "Monto Total US$", "$", montoTotal]);
+        aoa.push([]);
+        aoa.push([]);
+        const rFirmaLine = aoa.length;
+        aoa.push(["___________________________", "", "___________________________", "", "", "___________________________", ""]);
+        const rFirmaTxt = aoa.length;
+        aoa.push(["GERENTE DE ADMINISTRACIÓN", "", "SUPERVISOR DE DISEÑO Y CONSTRUCCIÓN", "", "", datosCont.razonSocial.toUpperCase(), ""]);
+
+        wsPref = XLSX.utils.aoa_to_sheet(aoa);
+        wsPref["!cols"] = [
+          { wch: 24 },
+          { wch: 22 },
+          { wch: 16 },
+          { wch: 16 },
+          { wch: 44 },
+          { wch: 14 },
+          { wch: 14 }
+        ];
+        wsPref["!rows"] = [
+          { hpt: 22 },
+          { hpt: 18 },
+          { hpt: 20 },
+          { hpt: 10 },
+          { hpt: 18 },
+          { hpt: 18 },
+          { hpt: 18 },
+          { hpt: 10 },
+          { hpt: 22 }
+        ];
+
+        mergesPref = [
+          { s: { r: 0, c: 0 }, e: { r: 2, c: 1 } },
+          { s: { r: 0, c: 2 }, e: { r: 0, c: 4 } },
+          { s: { r: 1, c: 2 }, e: { r: 1, c: 4 } },
+          { s: { r: 0, c: 5 }, e: { r: 0, c: 6 } },
+          { s: { r: 2, c: 5 }, e: { r: 2, c: 6 } },
+          { s: { r: 4, c: 0 }, e: { r: 4, c: 6 } },
+          { s: { r: 5, c: 0 }, e: { r: 5, c: 6 } },
+          { s: { r: 6, c: 0 }, e: { r: 6, c: 6 } },
+          { s: { r: 8, c: 0 }, e: { r: 8, c: 1 } },
+          { s: { r: 8, c: 5 }, e: { r: 8, c: 6 } },
+          { s: { r: rTot1, c: 1 }, e: { r: rTot1, c: 3 } },
+          { s: { r: rTot2, c: 1 }, e: { r: rTot2, c: 3 } },
+          { s: { r: rTot3, c: 1 }, e: { r: rTot3, c: 3 } },
+          { s: { r: rFirmaLine, c: 0 }, e: { r: rFirmaLine, c: 1 } },
+          { s: { r: rFirmaLine, c: 2 }, e: { r: rFirmaLine, c: 4 } },
+          { s: { r: rFirmaLine, c: 5 }, e: { r: rFirmaLine, c: 6 } },
+          { s: { r: rFirmaTxt, c: 0 }, e: { r: rFirmaTxt, c: 1 } },
+          { s: { r: rFirmaTxt, c: 2 }, e: { r: rFirmaTxt, c: 4 } },
+          { s: { r: rFirmaTxt, c: 5 }, e: { r: rFirmaTxt, c: 6 } }
+        ];
+
+        estilosPref = [
+          { r1: 0, r2: 2, c1: 0, c2: 1, fill: "F8FAFC", border: "dark", align: "center", font: { bold: true, sz: 10, color: "475569" } },
+          { r1: 0, r2: 0, c1: 2, c2: 4, align: "center", font: { bold: true, sz: 12, color: "0F172A" } },
+          { r1: 1, r2: 1, c1: 2, c2: 4, align: "center", font: { bold: true, sz: 10, color: "334155" } },
+          { r1: 2, r2: 2, c1: 2, c2: 4, border: "dark", align: "center", font: { bold: true, sz: 9.5, color: "0F172A" } },
+          { r1: 0, r2: 0, c1: 5, c2: 6, fill: "F1F5F9", border: "dark", align: "center", font: { bold: true, sz: 10, color: "0F172A" } },
+          { r1: 1, r2: 1, c1: 5, c2: 5, border: "dark", align: "left", font: { bold: true, sz: 10, color: "0F172A" } },
+          { r1: 1, r2: 1, c1: 6, c2: 6, border: "dark", align: "right", font: { bold: true, sz: 10, color: "0F172A" } },
+          { r1: 2, r2: 2, c1: 5, c2: 6, border: "dark", align: "center", font: { bold: true, sz: 9.5, color: "0F172A" } },
+          { r1: 4, r2: 6, c1: 0, c2: 6, fill: "FAFBFD", border: "dark", align: "left", font: { sz: 10, color: "0F172A" } },
+          { r1: 4, r2: 4, c1: 0, c2: 6, fill: "FAFBFD", border: "dark", align: "left", font: { bold: true, sz: 10, color: "0F172A" } },
+          { r1: 8, r2: 8, c1: 0, c2: 6, fill: "D9E1F2", border: "dark", align: "center", font: { bold: true, sz: 10, color: "0F172A" } }
+        ];
+
+        for (let r = 9; r < rowAfterItems; r++) {
+          mergesPref.push({ s: { r, c: 0 }, e: { r, c: 1 } });
+          mergesPref.push({ s: { r, c: 5 }, e: { r, c: 6 } });
+          const rowFill = (r - 9) % 2 === 1 ? "F8FAFC" : "FFFFFF";
+          estilosPref.push({ r1: r, r2: r, c1: 0, c2: 1, fill: rowFill, border: "thin", align: "center", font: { sz: 10 } });
+          estilosPref.push({ r1: r, r2: r, c1: 2, c2: 2, fill: rowFill, border: "thin", align: "right", font: { sz: 10 } });
+          estilosPref.push({ r1: r, r2: r, c1: 3, c2: 3, fill: rowFill, border: "thin", align: "right", font: { sz: 10 } });
+          estilosPref.push({ r1: r, r2: r, c1: 4, c2: 4, fill: rowFill, border: "thin", align: "left", font: { sz: 10 } });
+          estilosPref.push({ r1: r, r2: r, c1: 5, c2: 6, fill: rowFill, border: "thin", align: "right", font: { sz: 10 } });
+
+          const cellPU = XLSX.utils.encode_cell({ r, c: 3 });
+          const cellTot = XLSX.utils.encode_cell({ r, c: 5 });
+          if (wsPref[cellPU]) wsPref[cellPU].z = "$#,##0.00";
+          if (wsPref[cellTot]) wsPref[cellTot].z = "#,##0.00";
+        }
+
+        [rTot1, rTot2, rTot3].forEach((r, idx) => {
+          const esFinal = idx === 2;
+          estilosPref.push({ r1: r, r2: r, c1: 0, c2: 0, fill: "F1F5F9", border: "dark", align: "left", font: { bold: true, sz: 9.5 } });
+          estilosPref.push({ r1: r, r2: r, c1: 1, c2: 3, fill: "FFFFFF", border: "dark", align: "left", font: { sz: 9.5 } });
+          estilosPref.push({ r1: r, r2: r, c1: 4, c2: 4, fill: esFinal ? "EBF4FF" : "FFFFFF", border: "dark", align: "left", font: { bold: true, sz: esFinal ? 10.5 : 10, color: esFinal ? "0A2540" : "0F172A" } });
+          estilosPref.push({ r1: r, r2: r, c1: 5, c2: 5, fill: esFinal ? "EBF4FF" : "FFFFFF", border: "dark", align: "center", font: { bold: true, sz: esFinal ? 10.5 : 10, color: esFinal ? "0A2540" : "0F172A" } });
+          estilosPref.push({ r1: r, r2: r, c1: 6, c2: 6, fill: esFinal ? "EBF4FF" : "FFFFFF", border: "dark", align: "right", font: { bold: true, sz: esFinal ? 10.5 : 10, color: esFinal ? "0A2540" : "0F172A" } });
+
+          const cVal = XLSX.utils.encode_cell({ r, c: 6 });
+          if (wsPref[cVal]) wsPref[cVal].z = "#,##0.00";
+        });
+
+        estilosPref.push({ r1: rFirmaLine, r2: rFirmaLine, c1: 0, c2: 6, align: "center", font: { bold: true, sz: 9.5 } });
+        estilosPref.push({ r1: rFirmaTxt, r2: rFirmaTxt, c1: 0, c2: 6, align: "center", font: { bold: true, sz: 9 } });
       }
-
-      [rTot1, rTot2, rTot3].forEach((r, idx) => {
-        const esFinal = idx === 2;
-        estilosPref.push({ r1: r, r2: r, c1: 0, c2: 0, fill: "F1F5F9", border: "dark", align: "left", font: { bold: true, sz: 9.5 } });
-        estilosPref.push({ r1: r, r2: r, c1: 1, c2: 3, fill: "FFFFFF", border: "dark", align: "left", font: { sz: 9.5 } });
-        estilosPref.push({ r1: r, r2: r, c1: 4, c2: 4, fill: esFinal ? "EBF4FF" : "FFFFFF", border: "dark", align: "left", font: { bold: true, sz: esFinal ? 10.5 : 10, color: esFinal ? "0A2540" : "0F172A" } });
-        estilosPref.push({ r1: r, r2: r, c1: 5, c2: 5, fill: esFinal ? "EBF4FF" : "FFFFFF", border: "dark", align: "center", font: { bold: true, sz: esFinal ? 10.5 : 10, color: esFinal ? "0A2540" : "0F172A" } });
-        estilosPref.push({ r1: r, r2: r, c1: 6, c2: 6, fill: esFinal ? "EBF4FF" : "FFFFFF", border: "dark", align: "right", font: { bold: true, sz: esFinal ? 10.5 : 10, color: esFinal ? "0A2540" : "0F172A" } });
-
-        const cVal = XLSX.utils.encode_cell({ r, c: 6 });
-        if (wsPref[cVal]) wsPref[cVal].z = "#,##0.00";
-      });
-
-      estilosPref.push({ r1: rFirmaLine, r2: rFirmaLine, c1: 0, c2: 6, align: "center", font: { bold: true, sz: 9.5 } });
-      estilosPref.push({ r1: rFirmaTxt, r2: rFirmaTxt, c1: 0, c2: 6, align: "center", font: { bold: true, sz: 9 } });
 
       aplicarBordesYAlineacionHojaExcel(wsPref, mergesPref, estilosPref);
       XLSX.utils.book_append_sheet(wb, wsPref, nombreHojaPref.substring(0, 31));
 
-      const sheetDetData = [
-        [`Listado de Labores de la contratista: ${datosCont.razonSocial}`, "", "", "", "", etiquetaAnexo],
-        ["FECHA", "ACTIVIDAD", "UNIDAD", "CANTIDAD", "NODO", "LABOR REALIZADA"]
-      ];
-      detalle.forEach(d => {
-        sheetDetData.push([d.fecha, d.actividad, d.unidad, d.cantidad, d.nodo, d.laborRealizada]);
-      });
-
-      const wsDet = XLSX.utils.aoa_to_sheet(sheetDetData);
-      wsDet["!cols"] = [
-        { wch: 14 },
-        { wch: 38 },
-        { wch: 11 },
-        { wch: 12 },
-        { wch: 34 },
-        { wch: 34 }
-      ];
-      const mergesDet = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
-      const estilosDet = [
-        { r1: 0, r2: 0, c1: 0, c2: 5, fill: "D9E1F2", border: "dark", align: "left", font: { bold: true, sz: 10.5 } },
-        { r1: 0, r2: 0, c1: 5, c2: 5, fill: "D9E1F2", border: "dark", align: "right", font: { bold: true, sz: 10.5 } },
-        { r1: 1, r2: 1, c1: 0, c2: 5, fill: "D9E1F2", border: "dark", align: "center", font: { bold: true, sz: 10 } }
-      ];
-      for (let r = 2; r < sheetDetData.length; r++) {
-        const bg = (r - 2) % 2 === 1 ? "F8FAFC" : "FFFFFF";
-        estilosDet.push({ r1: r, r2: r, c1: 0, c2: 0, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
-        estilosDet.push({ r1: r, r2: r, c1: 1, c2: 1, fill: bg, border: "thin", align: "left", font: { sz: 9.5 } });
-        estilosDet.push({ r1: r, r2: r, c1: 2, c2: 2, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
-        estilosDet.push({ r1: r, r2: r, c1: 3, c2: 3, fill: bg, border: "thin", align: "right", font: { sz: 9.5 } });
-        estilosDet.push({ r1: r, r2: r, c1: 4, c2: 4, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
-        estilosDet.push({ r1: r, r2: r, c1: 5, c2: 5, fill: bg, border: "thin", align: "left", font: { sz: 9.5 } });
+      // Hoja 2: Listado de Labores Realizadas
+      let sheetDetData, wsDet, mergesDet, estilosDet;
+      if (incluirColTipo) {
+        sheetDetData = [
+          [`Listado de Labores de la contratista: ${datosCont.razonSocial}`, "", "", "", "", "", etiquetaAnexo],
+          ["FECHA", "TIPO DE TRABAJO", "ACTIVIDAD", "UNIDAD", "CANTIDAD", "NODO", "LABOR REALIZADA"]
+        ];
+        detalle.forEach(d => {
+          sheetDetData.push([d.fecha, d.tipoTrabajo, d.actividad, d.unidad, d.cantidad, d.nodo, d.laborRealizada]);
+        });
+        wsDet = XLSX.utils.aoa_to_sheet(sheetDetData);
+        wsDet["!cols"] = [
+          { wch: 13 },
+          { wch: 25 },
+          { wch: 36 },
+          { wch: 10 },
+          { wch: 11 },
+          { wch: 32 },
+          { wch: 32 }
+        ];
+        mergesDet = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+        estilosDet = [
+          { r1: 0, r2: 0, c1: 0, c2: 6, fill: "D9E1F2", border: "dark", align: "left", font: { bold: true, sz: 10.5 } },
+          { r1: 0, r2: 0, c1: 6, c2: 6, fill: "D9E1F2", border: "dark", align: "right", font: { bold: true, sz: 10.5 } },
+          { r1: 1, r2: 1, c1: 0, c2: 6, fill: "D9E1F2", border: "dark", align: "center", font: { bold: true, sz: 10 } }
+        ];
+        for (let r = 2; r < sheetDetData.length; r++) {
+          const bg = (r - 2) % 2 === 1 ? "F8FAFC" : "FFFFFF";
+          estilosDet.push({ r1: r, r2: r, c1: 0, c2: 0, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 1, c2: 1, fill: bg, border: "thin", align: "left", font: { sz: 9 } });
+          estilosDet.push({ r1: r, r2: r, c1: 2, c2: 2, fill: bg, border: "thin", align: "left", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 3, c2: 3, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 4, c2: 4, fill: bg, border: "thin", align: "right", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 5, c2: 5, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 6, c2: 6, fill: bg, border: "thin", align: "left", font: { sz: 9.5 } });
+        }
+      } else {
+        sheetDetData = [
+          [`Listado de Labores de la contratista: ${datosCont.razonSocial}`, "", "", "", "", etiquetaAnexo],
+          ["FECHA", "ACTIVIDAD", "UNIDAD", "CANTIDAD", "NODO", "LABOR REALIZADA"]
+        ];
+        detalle.forEach(d => {
+          sheetDetData.push([d.fecha, d.actividad, d.unidad, d.cantidad, d.nodo, d.laborRealizada]);
+        });
+        wsDet = XLSX.utils.aoa_to_sheet(sheetDetData);
+        wsDet["!cols"] = [
+          { wch: 14 },
+          { wch: 38 },
+          { wch: 11 },
+          { wch: 12 },
+          { wch: 34 },
+          { wch: 34 }
+        ];
+        mergesDet = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+        estilosDet = [
+          { r1: 0, r2: 0, c1: 0, c2: 5, fill: "D9E1F2", border: "dark", align: "left", font: { bold: true, sz: 10.5 } },
+          { r1: 0, r2: 0, c1: 5, c2: 5, fill: "D9E1F2", border: "dark", align: "right", font: { bold: true, sz: 10.5 } },
+          { r1: 1, r2: 1, c1: 0, c2: 5, fill: "D9E1F2", border: "dark", align: "center", font: { bold: true, sz: 10 } }
+        ];
+        for (let r = 2; r < sheetDetData.length; r++) {
+          const bg = (r - 2) % 2 === 1 ? "F8FAFC" : "FFFFFF";
+          estilosDet.push({ r1: r, r2: r, c1: 0, c2: 0, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 1, c2: 1, fill: bg, border: "thin", align: "left", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 2, c2: 2, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 3, c2: 3, fill: bg, border: "thin", align: "right", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 4, c2: 4, fill: bg, border: "thin", align: "center", font: { sz: 9.5 } });
+          estilosDet.push({ r1: r, r2: r, c1: 5, c2: 5, fill: bg, border: "thin", align: "left", font: { sz: 9.5 } });
+        }
       }
       aplicarBordesYAlineacionHojaExcel(wsDet, mergesDet, estilosDet);
       XLSX.utils.book_append_sheet(wb, wsDet, nombreHojaDet.substring(0, 31));
@@ -2207,7 +2392,8 @@
     }
 
     function dibujarPaginasPrefacturaEnPDF(doc, reps, datosCont, logoBase64, rubroEtiqueta, esPrimeraSeccion) {
-      const resumen = construirResumenFactura(reps);
+      const incluirColTipo = !rubroEtiqueta;
+      const resumen = construirResumenFactura(reps, incluirColTipo);
       const detalle = construirListadoDetalladoLabores(reps);
       if (resumen.length === 0 && detalle.length === 0) return false;
 
@@ -2306,20 +2492,41 @@
       doc.text("Calle 7 Edif Insenica II Piso 2 Of N/A urb La urbina Caracas (Petare)", marginX + 8, atenY + 24);
       doc.text("J-301083350", marginX + 8, atenY + 36);
 
+      const headPref = incluirColTipo
+        ? [["Código", "Cantidad", "Precio Unitario", "Tipo de Trabajo", "Descripción", "Total $"]]
+        : [["Código", "Cantidad", "Precio Unitario", "Descripción", "Total $"]];
+
+      const bodyPref = resumen.map((item, idx) => (
+        incluirColTipo
+          ? [String(idx + 1), fmtQty(item.cantidad), fmtMoney(item.precioUnitario), item.tipoTrabajo, item.descripcion, fmtNumPlain(item.total)]
+          : [String(idx + 1), fmtQty(item.cantidad), fmtMoney(item.precioUnitario), item.descripcion, fmtNumPlain(item.total)]
+      ));
+
+      const colStylesPref = incluirColTipo
+        ? {
+            0: { halign: "center", cellWidth: 38 },
+            1: { halign: "right", cellWidth: 46 },
+            2: { halign: "right", cellWidth: 62 },
+            3: { halign: "left", cellWidth: 105 },
+            4: { halign: "left" },
+            5: { halign: "right", cellWidth: 60 }
+          }
+        : {
+            0: { halign: "center", cellWidth: 44 },
+            1: { halign: "right", cellWidth: 54 },
+            2: { halign: "right", cellWidth: 72 },
+            3: { halign: "left" },
+            4: { halign: "right", cellWidth: 70 }
+          };
+
       doc.autoTable({
         startY: atenY + atenH + 9,
-        head: [["Código", "Cantidad", "Precio Unitario", "Descripción", "Total $"]],
-        body: resumen.map((item, idx) => [
-          String(idx + 1),
-          fmtQty(item.cantidad),
-          fmtMoney(item.precioUnitario),
-          item.descripcion,
-          fmtNumPlain(item.total)
-        ]),
+        head: headPref,
+        body: bodyPref,
         theme: "grid",
         styles: {
-          fontSize: 8,
-          cellPadding: 4,
+          fontSize: incluirColTipo ? 7.5 : 8,
+          cellPadding: 3.5,
           textColor: [15, 23, 42],
           lineColor: [148, 163, 184],
           lineWidth: 0.5
@@ -2333,13 +2540,7 @@
           halign: "center"
         },
         alternateRowStyles: { fillColor: [248, 250, 252] },
-        columnStyles: {
-          0: { halign: "center", cellWidth: 44 },
-          1: { halign: "right", cellWidth: 54 },
-          2: { halign: "right", cellWidth: 72 },
-          3: { halign: "left" },
-          4: { halign: "right", cellWidth: 70 }
-        },
+        columnStyles: colStylesPref,
         margin: { left: marginX, right: marginX }
       });
 
@@ -2441,14 +2642,39 @@
       doc.text(`Listado de Labores de la contratista: ${datosCont.razonSocial}`, marginX + 8, 40);
       doc.text(etiquetaAnexo, marginX + contentW - 8, 40, { align: "right" });
 
+      const headDet = incluirColTipo
+        ? [["FECHA", "TIPO DE TRABAJO", "ACTIVIDAD", "UNIDAD", "CANT.", "NODO", "LABOR REALIZADA"]]
+        : [["FECHA", "ACTIVIDAD", "UNIDAD", "CANT.", "NODO", "LABOR REALIZADA"]];
+
+      const bodyDet = detalle.map(d => (
+        incluirColTipo
+          ? [d.fecha, d.tipoTrabajo, d.actividad, d.unidad, fmtQty(d.cantidad), d.nodo, d.laborRealizada]
+          : [d.fecha, d.actividad, d.unidad, fmtQty(d.cantidad), d.nodo, d.laborRealizada]
+      ));
+
+      const colStylesDet = incluirColTipo
+        ? {
+            0: { halign: "center", cellWidth: 50 },
+            1: { halign: "left", cellWidth: 82 },
+            3: { halign: "center", cellWidth: 38 },
+            4: { halign: "right", cellWidth: 38 },
+            5: { halign: "center", cellWidth: 84 }
+          }
+        : {
+            0: { halign: "center", cellWidth: 58 },
+            2: { halign: "center", cellWidth: 42 },
+            3: { halign: "right", cellWidth: 44 },
+            4: { halign: "center", cellWidth: 96 }
+          };
+
       doc.autoTable({
         startY: 48,
-        head: [["FECHA", "ACTIVIDAD", "UNIDAD", "CANT.", "NODO", "LABOR REALIZADA"]],
-        body: detalle.map(d => [d.fecha, d.actividad, d.unidad, fmtQty(d.cantidad), d.nodo, d.laborRealizada]),
+        head: headDet,
+        body: bodyDet,
         theme: "grid",
         styles: {
-          fontSize: 7.5,
-          cellPadding: 3.5,
+          fontSize: incluirColTipo ? 7 : 7.5,
+          cellPadding: 3,
           textColor: [15, 23, 42],
           lineColor: [148, 163, 184],
           lineWidth: 0.5
@@ -2462,12 +2688,7 @@
           halign: "center"
         },
         alternateRowStyles: { fillColor: [248, 250, 252] },
-        columnStyles: {
-          0: { halign: "center", cellWidth: 58 },
-          2: { halign: "center", cellWidth: 42 },
-          3: { halign: "right", cellWidth: 44 },
-          4: { halign: "center", cellWidth: 96 }
-        },
+        columnStyles: colStylesDet,
         margin: { left: marginX, right: marginX }
       });
 
